@@ -78,7 +78,7 @@ export async function handleLogout() {
 
   await supabase.auth.signOut();
 
-  const cookieStore = cookies();
+  const cookieStore = await cookies();
   cookieStore.set("sb-access-token", "", { path: "/", expires: new Date(0) });
   cookieStore.set("sb-refresh-token", "", { path: "/", expires: new Date(0) });
 

@@ -19,38 +19,23 @@ interface AdminArtworksGridProps {
 }
 
 export function AdminArtworksGrid({ initialArtworks }: AdminArtworksGridProps) {
-  const mappedInitialArtworks = initialArtworks.map((artwork) => ({
-    ...artwork,
-    image: artwork.image || artwork.image_url,
-  }));
-
-  const [artworks, setArtworks] = useState<Artwork[]>(mappedInitialArtworks);
+  const [artworks, setArtworks] = useState<Artwork[]>(initialArtworks); // Убрали маппинг
   const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
-    setArtworks(
-      initialArtworks.map((artwork) => ({
-        ...artwork,
-        image: artwork.image || artwork.image_url,
-      }))
-    );
+    setArtworks(initialArtworks); // Синхронизируем без лишнего маппинга
   }, [initialArtworks]);
 
-  console.log("Initial artworks:", initialArtworks);
-  console.log("Mapped initial artworks:", mappedInitialArtworks);
-  console.log("Current artworks:", artworks);
+  // console.log("Initial artworks:", initialArtworks);
+  // console.log("Current artworks:", artworks);
 
   const handleApprove = async (id: number) => {
     if (confirm("Are you sure you want to approve this artwork?")) {
       startTransition(async () => {
         try {
           const updatedArtworks = await approveArtwork(id);
-          const mappedUpdatedArtworks = updatedArtworks.map((artwork) => ({
-            ...artwork,
-            image: artwork.image || artwork.image_url,
-          }));
-          console.log("Updated artworks after approve:", mappedUpdatedArtworks);
-          setArtworks(mappedUpdatedArtworks);
+          setArtworks(updatedArtworks);
+          // console.log("Updated artworks after approve:", updatedArtworks);
         } catch (error) {
           console.error("Error approving artwork:", error);
           alert("Failed to approve artwork");
@@ -64,12 +49,8 @@ export function AdminArtworksGrid({ initialArtworks }: AdminArtworksGridProps) {
       startTransition(async () => {
         try {
           const updatedArtworks = await deleteArtwork(id);
-          const mappedUpdatedArtworks = updatedArtworks.map((artwork) => ({
-            ...artwork,
-            image: artwork.image || artwork.image_url,
-          }));
-          console.log("Updated artworks after delete:", mappedUpdatedArtworks);
-          setArtworks(mappedUpdatedArtworks);
+          setArtworks(updatedArtworks);
+          // console.log("Updated artworks after delete:", updatedArtworks);
         } catch (error) {
           console.error("Error deleting artwork:", error);
           alert("Failed to delete artwork");
@@ -95,7 +76,7 @@ export function AdminArtworksGrid({ initialArtworks }: AdminArtworksGridProps) {
               className="overflow-hidden hover:shadow-lg transition-shadow h-full"
             >
               <div className="relative w-full aspect-square">
-                {artwork.image ? (
+                {artwork.image ? ( // Используем только image
                   <a
                     href={artwork.image}
                     target="_blank"

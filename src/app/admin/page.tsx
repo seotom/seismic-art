@@ -20,16 +20,16 @@ export default async function AdminPage({
   const headersList = await headers();
   const sessionData = headersList.get("x-supabase-session");
 
-  console.log("Session data in page.tsx:", sessionData);
+  // console.log("Session data in page.tsx:", sessionData);
 
   if (!sessionData) {
-    console.log("No session data, redirecting to /admin/login");
+    // console.log("No session data, redirecting to /admin/login");
     redirect("/admin/login");
   }
 
   const session = JSON.parse(sessionData);
   if (!session) {
-    console.log("Session parsing failed, redirecting to /admin/login");
+    // console.log("Session parsing failed, redirecting to /admin/login");
     redirect("/admin/login");
   }
 
@@ -46,7 +46,7 @@ export default async function AdminPage({
   );
 
   const { data: user, error: userError } = await supabase.auth.getUser();
-  console.log("Current user in page.tsx:", user, "Error:", userError);
+  // console.log("Current user in page.tsx:", user, "Error:", userError);
 
   const resolvedSearchParams = await searchParams;
   const searchTerm = resolvedSearchParams.search || "";
@@ -68,7 +68,7 @@ export default async function AdminPage({
     console.error("Error fetching artworks:", error);
   }
 
-  console.log("Initial artworks:", artworks);
+  // console.log("Initial artworks:", artworks);
 
   const mappedArtworks = (artworks || []).map((artwork) => ({
     id: artwork.id,
@@ -79,7 +79,7 @@ export default async function AdminPage({
     isApproved: artwork.is_approved,
   }));
 
-  console.log("Mapped initial artworks:", mappedArtworks);
+  // console.log("Mapped initial artworks:", mappedArtworks);
 
   return (
     <div className="min-h-screen bg-zinc-100 dark:bg-zinc-900">

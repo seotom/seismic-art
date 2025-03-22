@@ -4,15 +4,14 @@ export interface Artwork {
   id: number;
   title: string;
   description: string;
-  image: string; // Переименуем image_url в image для совместимости
+  image: string;
   username: string;
   isApproved: boolean;
 }
 
-// Инициализация Supabase
 const supabase = createClient(
-  process.env.SUPABASE_URL!,
-  process.env.SUPABASE_ANON_KEY!
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
 );
 
 export async function getArtworks(): Promise<Artwork[]> {
@@ -23,13 +22,16 @@ export async function getArtworks(): Promise<Artwork[]> {
       .eq("is_approved", true)
       .order("id", { ascending: false });
 
+    console.log("Raw artworks from Supabase:", artworks);
     if (error) throw error;
 
-    // Переименовываем image_url в image для совместимости
-    return (artworks || []).map((artwork) => ({
+    const mappedArtworks = (artworks || []).map((artwork) => ({
       ...artwork,
       image: artwork.image_url,
     })) as Artwork[];
+    console.log("Mapped artworks for home page:", mappedArtworks);
+
+    return mappedArtworks;
   } catch (error) {
     console.error("Error reading artworks:", error);
     return [];
