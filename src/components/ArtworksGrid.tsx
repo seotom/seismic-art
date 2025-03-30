@@ -1,3 +1,5 @@
+// src/components/ArtworksGrid.tsx
+
 "use client";
 
 import { useState } from "react";
