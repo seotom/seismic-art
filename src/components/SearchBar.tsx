@@ -17,8 +17,8 @@ export function SearchBar({ searchTerm, onSearchChange }: SearchBarProps) {
       </div>
       <Input
         type="text"
-        placeholder="Search artworks..."
-        className="pl-10 w-full border border-zinc-300 dark:border-zinc-600"
+        placeholder="Search artworks by title, description or discord user..."
+        className="pl-10 w-full border border-zinc-400 dark:border-zinc-600"
         value={searchTerm}
         onChange={(e) => onSearchChange(e.target.value)}
       />

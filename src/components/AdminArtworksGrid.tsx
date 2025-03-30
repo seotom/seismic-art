@@ -12,22 +12,22 @@ import {
 import { Button } from "@/components/ui/button";
 import Image from "next/image";
 import { Artwork } from "@/lib/data";
-import { approveArtwork, deleteArtwork } from "@/app/admin/actions";
+import { approveArtwork, deleteArtwork, hideArtwork, unhideArtwork } from "@/app/admin/actions";
 
 interface AdminArtworksGridProps {
   initialArtworks: Artwork[];
 }
 
 export function AdminArtworksGrid({ initialArtworks }: AdminArtworksGridProps) {
-  const [artworks, setArtworks] = useState<Artwork[]>(initialArtworks); // Убрали маппинг
+  const [artworks, setArtworks] = useState<Artwork[]>(initialArtworks);
   const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
-    setArtworks(initialArtworks); // Синхронизируем без лишнего маппинга
+    setArtworks(initialArtworks);
   }, [initialArtworks]);
 
-  // console.log("Initial artworks:", initialArtworks);
-  // console.log("Current artworks:", artworks);
+  console.log("Initial artworks:", initialArtworks);
+  console.log("Current artworks:", artworks);
 
   const handleApprove = async (id: number) => {
     if (confirm("Are you sure you want to approve this artwork?")) {
@@ -35,7 +35,7 @@ export function AdminArtworksGrid({ initialArtworks }: AdminArtworksGridProps) {
         try {
           const updatedArtworks = await approveArtwork(id);
           setArtworks(updatedArtworks);
-          // console.log("Updated artworks after approve:", updatedArtworks);
+          console.log("Updated artworks after approve:", updatedArtworks);
         } catch (error) {
           console.error("Error approving artwork:", error);
           alert("Failed to approve artwork");
@@ -50,10 +50,40 @@ export function AdminArtworksGrid({ initialArtworks }: AdminArtworksGridProps) {
         try {
           const updatedArtworks = await deleteArtwork(id);
           setArtworks(updatedArtworks);
-          // console.log("Updated artworks after delete:", updatedArtworks);
+          console.log("Updated artworks after delete:", updatedArtworks);
         } catch (error) {
           console.error("Error deleting artwork:", error);
           alert("Failed to delete artwork");
+        }
+      });
+    }
+  };
+
+  const handleHide = async (id: number) => {
+    if (confirm("Are you sure you want to hide this artwork?")) {
+      startTransition(async () => {
+        try {
+          const updatedArtworks = await hideArtwork(id);
+          setArtworks(updatedArtworks);
+          console.log("Updated artworks after hide:", updatedArtworks);
+        } catch (error) {
+          console.error("Error hiding artwork:", error);
+          alert("Failed to hide artwork");
+        }
+      });
+    }
+  };
+
+  const handleUnhide = async (id: number) => {
+    if (confirm("Are you sure you want to unhide this artwork?")) {
+      startTransition(async () => {
+        try {
+          const updatedArtworks = await unhideArtwork(id);
+          setArtworks(updatedArtworks);
+          console.log("Updated artworks after unhide:", updatedArtworks);
+        } catch (error) {
+          console.error("Error unhiding artwork:", error);
+          alert("Failed to unhide artwork");
         }
       });
     }
@@ -76,7 +106,7 @@ export function AdminArtworksGrid({ initialArtworks }: AdminArtworksGridProps) {
               className="overflow-hidden hover:shadow-lg transition-shadow h-full"
             >
               <div className="relative w-full aspect-square">
-                {artwork.image ? ( // Используем только image
+                {artwork.image ? (
                   <a
                     href={artwork.image}
                     target="_blank"
@@ -106,7 +136,10 @@ export function AdminArtworksGrid({ initialArtworks }: AdminArtworksGridProps) {
               </CardContent>
               <CardFooter className="text-xs text-zinc-500 italic flex flex-col items-start gap-2">
                 <div className="mb-4">By {artwork.username}</div>
-                <div className="font-bold">Status: {artwork.isApproved ? "Approved" : "Pending"}</div>
+                <div className="font-bold">
+                  Status: {artwork.isApproved ? "Approved" : "Pending"}{" "}
+                  {artwork.isHidden && "(Hidden)"}
+                </div>
                 <div className="flex gap-2 mt-2">
                   {!artwork.isApproved && (
                     <Button
@@ -116,6 +149,26 @@ export function AdminArtworksGrid({ initialArtworks }: AdminArtworksGridProps) {
                       disabled={isPending}
                     >
                       Approve
+                    </Button>
+                  )}
+                  {artwork.isApproved && !artwork.isHidden && (
+                    <Button
+                      size="sm"
+                      className="bg-yellow-600 text-white hover:bg-yellow-700 dark:bg-yellow-500 dark:hover:bg-yellow-600"
+                      onClick={() => handleHide(artwork.id)}
+                      disabled={isPending}
+                    >
+                      Hide
+                    </Button>
+                  )}
+                  {artwork.isHidden && (
+                    <Button
+                      size="sm"
+                      className="bg-green-600 text-white hover:bg-green-700 dark:bg-green-500 dark:hover:bg-green-600"
+                      onClick={() => handleUnhide(artwork.id)}
+                      disabled={isPending}
+                    >
+                      Unhide
                     </Button>
                   )}
                   <Button

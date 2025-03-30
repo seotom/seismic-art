@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { AdminArtworksGrid } from "@/components/AdminArtworksGrid";
 import { AdminSearch } from "@/components/AdminSearch";
+import { LoadingOverlay } from "@/components/LoadingOverlay";
 import { createClient } from "@supabase/supabase-js";
 import { Artwork } from "@/lib/data";
 import { redirect } from "next/navigation";
@@ -15,21 +16,21 @@ export const revalidate = 0;
 export default async function AdminPage({
   searchParams,
 }: {
-  searchParams: Promise<{ search?: string }>;
+  searchParams: Promise<{ search?: string; filter?: string }>;
 }) {
   const headersList = await headers();
   const sessionData = headersList.get("x-supabase-session");
 
-  // console.log("Session data in page.tsx:", sessionData);
+  console.log("Session data in page.tsx:", sessionData);
 
   if (!sessionData) {
-    // console.log("No session data, redirecting to /admin/login");
+    console.log("No session data, redirecting to /admin/login");
     redirect("/admin/login");
   }
 
   const session = JSON.parse(sessionData);
   if (!session) {
-    // console.log("Session parsing failed, redirecting to /admin/login");
+    console.log("Session parsing failed, redirecting to /admin/login");
     redirect("/admin/login");
   }
 
@@ -46,10 +47,41 @@ export default async function AdminPage({
   );
 
   const { data: user, error: userError } = await supabase.auth.getUser();
-  // console.log("Current user in page.tsx:", user, "Error:", userError);
+  console.log("Current user in page.tsx:", user, "Error:", userError);
 
   const resolvedSearchParams = await searchParams;
   const searchTerm = resolvedSearchParams.search || "";
+  const filter = resolvedSearchParams.filter || "all";
+
+  const { count: allCount } = await supabase
+    .from("artworks")
+    .select("*", { count: "exact", head: true });
+
+  const { count: approvedCount } = await supabase
+    .from("artworks")
+    .select("*", { count: "exact", head: true })
+    .eq("is_approved", true)
+    .eq("is_hidden", false);
+
+  const { count: hiddenCount } = await supabase
+    .from("artworks")
+    .select("*", { count: "exact", head: true })
+    .eq("is_hidden", true);
+
+  const { count: pendingCount } = await supabase
+    .from("artworks")
+    .select("*", { count: "exact", head: true })
+    .eq("is_approved", false)
+    .eq("is_hidden", false);
+
+  const statusCounts = {
+    all: allCount || 0,
+    approved: approvedCount || 0,
+    hidden: hiddenCount || 0,
+    pending: pendingCount || 0,
+  };
+
+  console.log("Status counts:", statusCounts);
 
   let query = supabase
     .from("artworks")
@@ -58,8 +90,23 @@ export default async function AdminPage({
 
   if (searchTerm) {
     query = query.or(
-      `title.ilike.%${searchTerm}%,description.ilike.%${searchTerm}%`
+      `title.ilike.%${searchTerm}%,description.ilike.%${searchTerm}%,username.ilike.%${searchTerm}%`
     );
+  }
+
+  switch (filter.toLowerCase()) {
+    case "approved":
+      query = query.eq("is_approved", true).eq("is_hidden", false);
+      break;
+    case "hidden":
+      query = query.eq("is_hidden", true);
+      break;
+    case "pending":
+      query = query.eq("is_approved", false).eq("is_hidden", false);
+      break;
+    case "all":
+    default:
+      break;
   }
 
   const { data: artworks, error } = await query;
@@ -68,21 +115,23 @@ export default async function AdminPage({
     console.error("Error fetching artworks:", error);
   }
 
-  // console.log("Initial artworks:", artworks);
+  console.log("Initial artworks:", artworks);
 
-  const mappedArtworks = (artworks || []).map((artwork) => ({
+  const mappedArtworks: Artwork[] = (artworks || []).map((artwork) => ({
     id: artwork.id,
     title: artwork.title,
     description: artwork.description,
     image: artwork.image_url,
     username: artwork.username,
     isApproved: artwork.is_approved,
+    isHidden: artwork.is_hidden,
   }));
 
-  // console.log("Mapped initial artworks:", mappedArtworks);
+  console.log("Mapped initial artworks:", mappedArtworks);
 
   return (
-    <div className="min-h-screen bg-zinc-100 dark:bg-zinc-900">
+    <div className="min-h-screen bg-zinc-100 dark:bg-zinc-900 relative">
+      <LoadingOverlay isLoading={false} /> {/* Управление через клиентский компонент */}
       <header className="py-6 mb-8">
         <div className="container mx-auto px-4 flex justify-between items-center">
           <Link href="/" className="flex items-center gap-2">
@@ -105,8 +154,10 @@ export default async function AdminPage({
       </header>
 
       <div className="container mx-auto px-4">
-        <h1 className="text-3xl font-bold mb-8 text-center">Admin Review Control Panel</h1>
-        <AdminSearch initialSearchTerm={searchTerm} />
+        <h1 className="text-3xl font-bold mb-8 text-center">
+          Admin Review Panel ({filter.charAt(0).toUpperCase() + filter.slice(1)})
+        </h1>
+        <AdminSearch initialSearchTerm={searchTerm} statusCounts={statusCounts} />
         <AdminArtworksGrid initialArtworks={mappedArtworks} />
       </div>
 

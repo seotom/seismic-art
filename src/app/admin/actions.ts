@@ -5,9 +5,13 @@ import { Artwork } from "@/lib/data";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
+if (!process.env.SUPABASE_URL || !process.env.SUPABASE_ANON_KEY) {
+  throw new Error("SUPABASE_URL and SUPABASE_ANON_KEY are required.");
+}
+
 const supabase = createClient(
-  process.env.SUPABASE_URL!,
-  process.env.SUPABASE_ANON_KEY!
+  process.env.SUPABASE_URL,
+  process.env.SUPABASE_ANON_KEY
 );
 
 export async function approveArtwork(id: number): Promise<Artwork[]> {
@@ -33,6 +37,7 @@ export async function approveArtwork(id: number): Promise<Artwork[]> {
     image: artwork.image_url,
     username: artwork.username,
     isApproved: artwork.is_approved,
+    isHidden: artwork.is_hidden,
   }));
 }
 
@@ -67,6 +72,61 @@ export async function deleteArtwork(id: number): Promise<Artwork[]> {
     image: artwork.image_url,
     username: artwork.username,
     isApproved: artwork.is_approved,
+    isHidden: artwork.is_hidden,
+  }));
+}
+
+export async function hideArtwork(id: number): Promise<Artwork[]> {
+  await supabase
+    .from("artworks")
+    .update({ is_hidden: true })
+    .eq("id", id);
+
+  const { data: artworks, error } = await supabase
+    .from("artworks")
+    .select("*")
+    .order("id", { ascending: false });
+
+  if (error) {
+    console.error("Error hiding artwork:", error);
+    throw error;
+  }
+
+  return (artworks || []).map((artwork) => ({
+    id: artwork.id,
+    title: artwork.title,
+    description: artwork.description,
+    image: artwork.image_url,
+    username: artwork.username,
+    isApproved: artwork.is_approved,
+    isHidden: artwork.is_hidden,
+  }));
+}
+
+export async function unhideArtwork(id: number): Promise<Artwork[]> {
+  await supabase
+    .from("artworks")
+    .update({ is_hidden: false })
+    .eq("id", id);
+
+  const { data: artworks, error } = await supabase
+    .from("artworks")
+    .select("*")
+    .order("id", { ascending: false });
+
+  if (error) {
+    console.error("Error unhiding artwork:", error);
+    throw error;
+  }
+
+  return (artworks || []).map((artwork) => ({
+    id: artwork.id,
+    title: artwork.title,
+    description: artwork.description,
+    image: artwork.image_url,
+    username: artwork.username,
+    isApproved: artwork.is_approved,
+    isHidden: artwork.is_hidden,
   }));
 }
 

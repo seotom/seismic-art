@@ -1,4 +1,3 @@
-// components/ArtworksGrid.tsx
 "use client";
 
 import { useState } from "react";
@@ -23,7 +22,8 @@ export function ArtworksGrid({ initialArtworks }: ArtworksGridProps) {
   const filteredArtworks = initialArtworks.filter(
     (artwork) =>
       artwork.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      artwork.description.toLowerCase().includes(searchTerm.toLowerCase())
+      artwork.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      artwork.username.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   return (

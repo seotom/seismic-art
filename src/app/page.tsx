@@ -1,6 +1,6 @@
 import { Layout } from "@/components/Layout";
-import { ArtworksGrid } from "@/components/ArtworksGrid";
 import { getArtworks } from "@/lib/data";
+import ClientHome from "@/components/ClientHome";
 
 export const revalidate = 0; // Отключаем ISR, всегда свежие данные
 
@@ -20,7 +20,7 @@ export default async function Home() {
             From community. For community ❤️
           </p>
         </header>
-        <ArtworksGrid initialArtworks={artworks} />
+        <ClientHome initialArtworks={artworks} />
       </div>
     </Layout>
   );
