@@ -1,3 +1,5 @@
+// src/app/admin/actions.ts
+
 "use server";
 
 import { createClient } from "@supabase/supabase-js";

@@ -1,3 +1,5 @@
+// src/app/page.tsx
+
 import { Layout } from "@/components/Layout";
 import { getArtworks } from "@/lib/data";
 import ClientHome from "@/components/ClientHome";

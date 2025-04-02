@@ -1,3 +1,5 @@
+// src/app/admin/page.tsx
+
 import Image from "next/image";
 import Link from "next/link";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -158,7 +160,7 @@ export default async function AdminPage({
           Admin Review Panel ({filter.charAt(0).toUpperCase() + filter.slice(1)})
         </h1>
         <AdminSearch initialSearchTerm={searchTerm} statusCounts={statusCounts} />
-        <AdminArtworksGrid initialArtworks={mappedArtworks} />
+        <AdminArtworksGrid initialArtworks={mappedArtworks} filter={filter} />
       </div>
 
       <footer className="py-8 mt-12 border-t border-zinc-200 dark:border-zinc-800">

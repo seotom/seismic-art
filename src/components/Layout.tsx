@@ -1,3 +1,5 @@
+// src/components/Layout.tsx
+
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 

@@ -1,3 +1,5 @@
+// src/app/admin/ClientLogoutForm.tsx
+
 "use client";
 
 import { useRouter } from "next/navigation";

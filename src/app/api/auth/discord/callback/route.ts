@@ -1,3 +1,5 @@
+// src/app/api/auth/discord/callback/route.ts
+
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 

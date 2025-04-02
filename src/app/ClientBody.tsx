@@ -1,3 +1,5 @@
+// src/app/ClientBody.ts
+
 "use client";
 
 import { useEffect } from "react";

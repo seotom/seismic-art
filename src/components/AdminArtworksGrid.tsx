@@ -1,6 +1,9 @@
+// src/components/AdminArtworksGrid.tsx
+
 "use client";
 
 import { useState, useTransition, useEffect } from "react";
+import { useRouter } from "next/navigation"; // Добавляем импорт
 import {
   Card,
   CardContent,
@@ -16,25 +19,43 @@ import { approveArtwork, deleteArtwork, hideArtwork, unhideArtwork } from "@/app
 
 interface AdminArtworksGridProps {
   initialArtworks: Artwork[];
+  filter: string;
 }
 
-export function AdminArtworksGrid({ initialArtworks }: AdminArtworksGridProps) {
+export function AdminArtworksGrid({ initialArtworks, filter }: AdminArtworksGridProps) {
   const [artworks, setArtworks] = useState<Artwork[]>(initialArtworks);
   const [isPending, startTransition] = useTransition();
+  const router = useRouter(); // Инициализируем router
 
   useEffect(() => {
     setArtworks(initialArtworks);
   }, [initialArtworks]);
 
+  const applyFilter = (arts: Artwork[]) => {
+    switch (filter.toLowerCase()) {
+      case "approved":
+        return arts.filter((art) => art.isApproved && !art.isHidden);
+      case "hidden":
+        return arts.filter((art) => art.isHidden);
+      case "pending":
+        return arts.filter((art) => !art.isApproved && !art.isHidden);
+      case "all":
+      default:
+        return arts;
+    }
+  };
+
   console.log("Initial artworks:", initialArtworks);
   console.log("Current artworks:", artworks);
+  console.log("Filter:", filter);
 
   const handleApprove = async (id: number) => {
     if (confirm("Are you sure you want to approve this artwork?")) {
       startTransition(async () => {
         try {
           const updatedArtworks = await approveArtwork(id);
-          setArtworks(updatedArtworks);
+          setArtworks(applyFilter(updatedArtworks));
+          router.refresh(); // Обновляем страницу
           console.log("Updated artworks after approve:", updatedArtworks);
         } catch (error) {
           console.error("Error approving artwork:", error);
@@ -49,13 +70,14 @@ export function AdminArtworksGrid({ initialArtworks }: AdminArtworksGridProps) {
       startTransition(async () => {
         try {
           const updatedArtworks = await deleteArtwork(id);
-          setArtworks(updatedArtworks);
+          setArtworks(applyFilter(updatedArtworks));
+          router.refresh(); // Обновляем страницу
           console.log("Updated artworks after delete:", updatedArtworks);
         } catch (error) {
           console.error("Error deleting artwork:", error);
           alert("Failed to delete artwork");
         }
-      });
+    });
     }
   };
 
@@ -64,7 +86,8 @@ export function AdminArtworksGrid({ initialArtworks }: AdminArtworksGridProps) {
       startTransition(async () => {
         try {
           const updatedArtworks = await hideArtwork(id);
-          setArtworks(updatedArtworks);
+          setArtworks(applyFilter(updatedArtworks));
+          router.refresh(); // Обновляем страницу
           console.log("Updated artworks after hide:", updatedArtworks);
         } catch (error) {
           console.error("Error hiding artwork:", error);
@@ -79,7 +102,8 @@ export function AdminArtworksGrid({ initialArtworks }: AdminArtworksGridProps) {
       startTransition(async () => {
         try {
           const updatedArtworks = await unhideArtwork(id);
-          setArtworks(updatedArtworks);
+          setArtworks(applyFilter(updatedArtworks));
+          router.refresh(); // Обновляем страницу
           console.log("Updated artworks after unhide:", updatedArtworks);
         } catch (error) {
           console.error("Error unhiding artwork:", error);

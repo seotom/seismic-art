@@ -1,3 +1,5 @@
+// src/components/AdminSearch.tsx
+
 "use client";
 
 import { useRouter } from "next/navigation";

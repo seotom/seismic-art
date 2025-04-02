@@ -1,3 +1,5 @@
+// src/lib/data.ts
+
 import { createClient } from "@supabase/supabase-js";
 
 export interface Artwork {

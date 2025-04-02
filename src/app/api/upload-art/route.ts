@@ -1,3 +1,5 @@
+// src/app/api/upload-art/route.ts
+
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { Artwork } from "@/lib/data";
