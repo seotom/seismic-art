@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { X } from "lucide-react";
 import { useState, useEffect } from "react";
+import { MAX_ARTWORKS } from "@/lib/constants";
 
 interface SubmitArtModalProps {
   isOpen: boolean;
@@ -20,18 +21,45 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
   const [discordUsername, setDiscordUsername] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [submittedCount, setSubmittedCount] = useState<number>(0); // Новое состояние для количества артов
 
-  // Загружаем Discord username из cookies
+  // Загружаем Discord username и проверяем лимит
   useEffect(() => {
     if (isOpen) {
       const cookieDiscordUsername = document.cookie
         .split("; ")
         .find((row) => row.startsWith("discord_username="))
         ?.split("=")[1];
-      setDiscordUsername(cookieDiscordUsername ? decodeURIComponent(cookieDiscordUsername) : null);
+      const username = cookieDiscordUsername ? decodeURIComponent(cookieDiscordUsername) : null;
+      setDiscordUsername(username);
+
+      if (username) {
+        const checkLimit = async () => {
+          try {
+            const response = await fetch(
+              `/api/check-artwork-limit?discord_username=${encodeURIComponent(username)}`
+            );
+            const result = await response.json();
+            if (!response.ok) {
+              setError(result.error || "Failed to check artwork limit");
+            } else {
+              setSubmittedCount(result.count); // Сохраняем количество загруженных артов
+              if (result.limitReached) {
+                setError(`You have reached the maximum limit of ${MAX_ARTWORKS} artworks`);
+              }
+            }
+          } catch (err) {
+            console.error("Error checking limit:", err);
+            setError("Failed to check artwork limit");
+          }
+        };
+        checkLimit();
+      }
     }
   }, [isOpen]);
 
+  // Сброс состояния при закрытии
   useEffect(() => {
     if (!isOpen) {
       setFile(null);
@@ -40,6 +68,8 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
       setDiscordUsername(null);
       setIsSubmitting(false);
       setIsSubmitted(false);
+      setError(null);
+      setSubmittedCount(0);
     }
   }, [isOpen]);
 
@@ -50,7 +80,7 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!file || !artName || !description || !discordUsername) {
-      alert("Please log in with Discord and fill all fields");
+      setError("Please log in with Discord and fill all fields");
       return;
     }
 
@@ -77,10 +107,11 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
       setFile(null);
       setArtName("");
       setDescription("");
+      setSubmittedCount((prev) => prev + 1); // Увеличиваем счетчик после успешной загрузки
       setTimeout(() => onClose(), 5000);
     } catch (error) {
       console.error("Error submitting artwork:", error);
-      alert("Failed to submit artwork. Check console for details.");
+      setError(error instanceof Error ? error.message : "Failed to submit artwork");
     } finally {
       setIsSubmitting(false);
     }
@@ -135,8 +166,12 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
                 <li className="mb-1">1. Make sure you're <u>not using AI</u> generation art</li>
                 <li className="mb-1">2. File size max. <u>10 Mb</u></li>
                 <li className="mb-1">3. All submitted work will be checked <u>manually</u></li>
+                <li className="mb-1">
+                  4. Maximum <u>{MAX_ARTWORKS} artworks</u> per user (you submitted {submittedCount})
+                </li>
               </ul>
             </p>
+            {error && <p className="text-red-600 dark:text-red-400 mb-4">{error}</p>}
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label
@@ -210,7 +245,7 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
                 <Button
                   type="submit"
                   className="bg-blue-600 text-white hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600"
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || !!error}
                 >
                   {isSubmitting ? "Submitting..." : "Submit"}
                 </Button>

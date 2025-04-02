@@ -8,7 +8,6 @@ export const revalidate = 0; // Отключаем ISR, всегда свежи�
 
 export default async function Home() {
   const artworks = await getArtworks();
-  console.log("Artworks fetched for home page:", artworks);
 
   return (
     <Layout>

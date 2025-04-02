@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { Artwork } from "@/lib/data";
 import sharp from "sharp";
+import { MAX_ARTWORKS } from "@/lib/constants"; // Импорт константы
 
 const supabase = createClient(
   process.env.SUPABASE_URL!,
@@ -22,8 +23,28 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "All fields are required" }, { status: 400 });
     }
 
-    const fileBuffer = Buffer.from(await file.arrayBuffer());
+    const { count, error: countError } = await supabase
+      .from("artworks")
+      .select("*", { count: "exact", head: true })
+      .eq("username", discordUsername);
 
+    if (countError) {
+      console.error("Error counting artworks:", countError);
+      throw countError;
+    }
+
+    if (count === null) {
+      console.error("Count is null, assuming zero artworks for safety");
+    }
+
+    if ((count ?? 0) >= MAX_ARTWORKS) {
+      return NextResponse.json(
+        { error: `You have reached the maximum limit of ${MAX_ARTWORKS} artworks` },
+        { status: 400 }
+      );
+    }
+
+    const fileBuffer = Buffer.from(await file.arrayBuffer());
     const compressedImage = await sharp(fileBuffer)
       .webp({ quality: 80 })
       .toBuffer();
@@ -51,7 +72,7 @@ export async function POST(request: NextRequest) {
         image_url: publicUrlData.publicUrl,
         title,
         description,
-        username: discordUsername, // Уже только username
+        username: discordUsername,
         is_approved: false,
         is_hidden: false,
       })
