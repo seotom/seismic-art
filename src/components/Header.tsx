@@ -33,9 +33,9 @@ export function Header() {
 
   return (
     <>
-      <header className="py-6 mb-8">
-        <div className="container mx-auto px-4 flex justify-between items-center">
-          <Link href="/" className="flex items-center gap-2">
+      <header className="py-6 mb-6">
+        <div className="container mx-auto px-4 flex flex-col md:flex-row justify-between items-center gap-4">
+          <Link href="/" className="flex items-center gap-2 mb-4 md:mb-0">
             <div className="relative w-8 h-8">
               <Image
                 src="/favicon.svg"
@@ -48,28 +48,29 @@ export function Header() {
             <span className="text-xl font-semibold">Seismic Art Area</span>
           </Link>
 
-          <div className="flex items-center gap-4">
-            <nav>
+          <div className="flex flex-col md:flex-row items-center gap-4 w-full md:w-auto">
+            <nav className="w-full md:w-auto">
               {discordUsername ? (
-                <div className="flex items-center gap-2">
+                <div className="flex flex-col md:flex-row items-center gap-2 w-full">
                   <Button
                     variant="default"
-                    className="bg-stone-700 px-5 text-white hover:bg-zinc-800 dark:bg-stone-700 dark:hover:bg-stone-800 shadow-md"
+                    className="bg-stone-700 px-5 text-white hover:bg-zinc-800 dark:bg-stone-700 dark:hover:bg-stone-800 shadow-md w-full md:w-auto"
                     onClick={() => setIsModalOpen(true)}
                   >
                     Submit Art
                   </Button>
-                  <button className="ps-4 text-sm font-medium underline decoration-dotted hover:decoration-solid" onClick={handleLogout}>
+                  <button
+                    className="text-sm font-medium underline decoration-dotted hover:decoration-solid w-full md:w-auto text-center md:ps-4"
+                    onClick={handleLogout}
+                  >
                     Logout
                   </button>
                 </div>
               ) : (
-                <Button 
+                <Button
                   variant="outline"
-                  onClick={handleLoginWithDiscord} 
-                  className="text-sm font-normal hover:bg-zinc-700 dark:border-stone-700"
-                  // className="bg-indigo-500 hover:bg-fuchsia-500"
-                  // className="text-sm font-medium underline decoration-dotted hover:decoration-solid"
+                  onClick={handleLoginWithDiscord}
+                  className="text-sm font-normal hover:bg-zinc-700 dark:border-stone-700 w-full md:w-auto"
                 >
                   Login with Discord
                 </Button>
