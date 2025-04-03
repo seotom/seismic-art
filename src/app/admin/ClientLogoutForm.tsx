@@ -4,7 +4,6 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { handleLogout } from "./actions";
 
 export default function ClientLogoutForm() {
   const router = useRouter();
@@ -14,7 +13,11 @@ export default function ClientLogoutForm() {
     e.preventDefault();
     setIsLoggingOut(true);
     try {
-      await handleLogout();
+      // Вызываем серверный эндпоинт для очистки cookies
+      const response = await fetch("/api/auth/logout", { method: "POST" });
+      if (!response.ok) {
+        throw new Error("Logout failed");
+      }
       router.push("/admin/login");
     } catch (error) {
       console.error("Logout failed:", error);

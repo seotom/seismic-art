@@ -102,7 +102,6 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
         throw new Error(result.error || "Failed to upload artwork");
       }
 
-      console.log("Artwork submitted successfully:", result);
       setIsSubmitted(true);
       setFile(null);
       setArtName("");

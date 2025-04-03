@@ -1,13 +1,23 @@
 // src/app/api/auth/discord/route.ts
 
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 
-export async function GET() {
-  const { DISCORD_CLIENT_ID, DISCORD_REDIRECT_URI } = process.env;
+export async function GET(request: NextRequest) {
+  const baseUrl = process.env.NEXT_PUBLIC_URL;
+  if (!baseUrl) {
+    console.error("NEXT_PUBLIC_URL is not defined in .env");
+    return NextResponse.json({ error: "Server configuration error" }, { status: 500 });
+  }
 
-  const url = `https://discord.com/api/oauth2/authorize?client_id=${DISCORD_CLIENT_ID}&redirect_uri=${encodeURIComponent(
-    DISCORD_REDIRECT_URI!
-  )}&response_type=code&scope=identify`;
+  const url = new URL("https://discord.com/api/oauth2/authorize");
+  url.searchParams.set("client_id", process.env.DISCORD_CLIENT_ID!);
+  url.searchParams.set("redirect_uri", `${baseUrl}/api/auth/discord/callback`);
+  url.searchParams.set("response_type", "code");
+  url.searchParams.set("scope", "identify");
 
-  return NextResponse.redirect(url);
+  // Добавляем state для определения источника авторизации
+  const isAdminLogin = request.nextUrl.searchParams.get("admin") === "true";
+  url.searchParams.set("state", isAdminLogin ? "admin" : "public");
+
+  return NextResponse.redirect(url.toString());
 }

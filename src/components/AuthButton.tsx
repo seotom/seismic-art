@@ -11,11 +11,10 @@ interface AuthButtonProps {
 }
 
 export function AuthButton({ onLoginClick, discordUsername, setDiscordUsername }: AuthButtonProps) {
-  const handleLogout = () => {
-    // Очищаем cookie
-    document.cookie = "discord_username=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
-    // Обновляем состояние в ClientHome
+  const handleLogout = async () => {
+    await fetch("/api/auth/logout", { method: "POST" });
     setDiscordUsername(null);
+    window.location.href = "/"; // Редирект на главную
   };
 
   return (

@@ -45,10 +45,6 @@ export function AdminArtworksGrid({ initialArtworks, filter }: AdminArtworksGrid
     }
   };
 
-  console.log("Initial artworks:", initialArtworks);
-  console.log("Current artworks:", artworks);
-  console.log("Filter:", filter);
-
   const handleApprove = async (id: number) => {
     if (confirm("Are you sure you want to approve this artwork?")) {
       startTransition(async () => {
@@ -56,7 +52,6 @@ export function AdminArtworksGrid({ initialArtworks, filter }: AdminArtworksGrid
           const updatedArtworks = await approveArtwork(id);
           setArtworks(applyFilter(updatedArtworks));
           router.refresh(); // Обновляем страницу
-          console.log("Updated artworks after approve:", updatedArtworks);
         } catch (error) {
           console.error("Error approving artwork:", error);
           alert("Failed to approve artwork");
@@ -72,7 +67,6 @@ export function AdminArtworksGrid({ initialArtworks, filter }: AdminArtworksGrid
           const updatedArtworks = await deleteArtwork(id);
           setArtworks(applyFilter(updatedArtworks));
           router.refresh(); // Обновляем страницу
-          console.log("Updated artworks after delete:", updatedArtworks);
         } catch (error) {
           console.error("Error deleting artwork:", error);
           alert("Failed to delete artwork");
@@ -88,7 +82,6 @@ export function AdminArtworksGrid({ initialArtworks, filter }: AdminArtworksGrid
           const updatedArtworks = await hideArtwork(id);
           setArtworks(applyFilter(updatedArtworks));
           router.refresh(); // Обновляем страницу
-          console.log("Updated artworks after hide:", updatedArtworks);
         } catch (error) {
           console.error("Error hiding artwork:", error);
           alert("Failed to hide artwork");
@@ -104,7 +97,6 @@ export function AdminArtworksGrid({ initialArtworks, filter }: AdminArtworksGrid
           const updatedArtworks = await unhideArtwork(id);
           setArtworks(applyFilter(updatedArtworks));
           router.refresh(); // Обновляем страницу
-          console.log("Updated artworks after unhide:", updatedArtworks);
         } catch (error) {
           console.error("Error unhiding artwork:", error);
           alert("Failed to unhide artwork");

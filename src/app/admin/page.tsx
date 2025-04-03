@@ -9,9 +9,9 @@ import { LoadingOverlay } from "@/components/LoadingOverlay";
 import { createClient } from "@supabase/supabase-js";
 import { Artwork } from "@/lib/data";
 import { redirect } from "next/navigation";
-import { headers } from "next/headers";
-import { handleLogout } from "./actions";
+import { cookies } from "next/headers";
 import ClientLogoutForm from "./ClientLogoutForm";
+import { ADMIN_DISCORD_IDS } from "@/lib/constants"; // Импорт списка админов
 
 export const revalidate = 0;
 
@@ -20,31 +20,26 @@ export default async function AdminPage({
 }: {
   searchParams: Promise<{ search?: string; filter?: string }>;
 }) {
-  const headersList = await headers();
-  const sessionData = headersList.get("x-supabase-session");
+  // Проверяем наличие Discord ID в cookies
+  const cookieStore = await cookies();
+  const discordId = cookieStore.get("discord_id")?.value;
 
-  if (!sessionData) {
+  // Если нет discord_id или он не в списке админов, перенаправляем на логин
+  if (!discordId || !ADMIN_DISCORD_IDS.includes(discordId)) {
     redirect("/admin/login");
   }
 
-  const session = JSON.parse(sessionData);
-  if (!session) {
-    redirect("/admin/login");
-  }
-
+  // Создаем клиент Supabase (без передачи сессии, так как используем анонимный ключ)
   const supabase = createClient(
     process.env.SUPABASE_URL!,
-    process.env.SUPABASE_ANON_KEY!,
-    {
-      global: {
-        headers: {
-          Authorization: `Bearer ${session.access_token}`,
-        },
-      },
-    }
+    process.env.SUPABASE_ANON_KEY!
   );
 
+  // Получаем данные пользователя (опционально, если нужно для отображения)
   const { data: user, error: userError } = await supabase.auth.getUser();
+  if (userError) {
+    console.error("Error fetching user:", userError);
+  }
 
   const resolvedSearchParams = await searchParams;
   const searchTerm = resolvedSearchParams.search || "";
@@ -122,7 +117,7 @@ export default async function AdminPage({
 
   return (
     <div className="min-h-screen bg-zinc-100 dark:bg-zinc-900 relative">
-      <LoadingOverlay isLoading={false} /> {/* Управление через клиентский компонент */}
+      <LoadingOverlay isLoading={false} />
       <header className="py-6 mb-8">
         <div className="container mx-auto px-4 flex justify-between items-center">
           <Link href="/" className="flex items-center gap-2">
