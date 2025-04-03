@@ -1,5 +1,4 @@
 export const MAX_ARTWORKS = 10;
-export const ADMIN_DISCORD_IDS = [
-    "834460232369307670",
-    "1081220288110411817",
-  ];
+export const ADMIN_DISCORD_IDS = process.env.ADMIN_DISCORD_IDS
+? process.env.ADMIN_DISCORD_IDS.split(",")
+: [];
