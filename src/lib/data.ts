@@ -30,14 +30,12 @@ export async function getArtworks(): Promise<Artwork[]> {
       .eq("is_hidden", false) // Исключаем скрытые арты
       .order("id", { ascending: false });
 
-    console.log("Raw artworks from Supabase:", artworks);
     if (error) throw error;
 
     const mappedArtworks = (artworks || []).map((artwork) => ({
       ...artwork,
       image: artwork.image_url,
     })) as Artwork[];
-    console.log("Mapped artworks for home page:", mappedArtworks);
 
     return mappedArtworks;
   } catch (error) {
