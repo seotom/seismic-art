@@ -3,7 +3,7 @@
 "use client";
 
 import { useState, useTransition, useEffect } from "react";
-import { useRouter } from "next/navigation"; // Добавляем импорт
+import { useRouter } from "next/navigation";
 import {
   Card,
   CardContent,
@@ -24,11 +24,13 @@ interface AdminArtworksGridProps {
 
 export function AdminArtworksGrid({ initialArtworks, filter }: AdminArtworksGridProps) {
   const [artworks, setArtworks] = useState<Artwork[]>(initialArtworks);
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [isPending, startTransition] = useTransition();
-  const router = useRouter(); // Инициализируем router
+  const router = useRouter();
 
   useEffect(() => {
     setArtworks(initialArtworks);
+    setSelectedIds([]);
   }, [initialArtworks]);
 
   const applyFilter = (arts: Artwork[]) => {
@@ -45,13 +47,89 @@ export function AdminArtworksGrid({ initialArtworks, filter }: AdminArtworksGrid
     }
   };
 
+  const toggleSelection = (id: number) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((selectedId) => selectedId !== id) : [...prev, id]
+    );
+  };
+
+  // Групповые действия
+  const handleGroupApprove = async () => {
+    if (selectedIds.length === 0) return;
+    if (confirm(`Are you sure you want to approve ${selectedIds.length} artworks?`)) {
+      startTransition(async () => {
+        try {
+          const updatedArtworks = await approveArtwork(selectedIds);
+          setArtworks(applyFilter(updatedArtworks));
+          setSelectedIds([]);
+          router.refresh();
+        } catch (error) {
+          console.error("Error approving artworks:", error);
+          alert("Failed to approve artworks");
+        }
+      });
+    }
+  };
+
+  const handleGroupDelete = async () => {
+    if (selectedIds.length === 0) return;
+    if (confirm(`Are you sure you want to delete ${selectedIds.length} artworks?`)) {
+      startTransition(async () => {
+        try {
+          const updatedArtworks = await deleteArtwork(selectedIds);
+          setArtworks(applyFilter(updatedArtworks));
+          setSelectedIds([]);
+          router.refresh();
+        } catch (error) {
+          console.error("Error deleting artworks:", error);
+          alert("Failed to delete artworks");
+        }
+      });
+    }
+  };
+
+  const handleGroupHide = async () => {
+    if (selectedIds.length === 0) return;
+    if (confirm(`Are you sure you want to hide ${selectedIds.length} artworks?`)) {
+      startTransition(async () => {
+        try {
+          const updatedArtworks = await hideArtwork(selectedIds);
+          setArtworks(applyFilter(updatedArtworks));
+          setSelectedIds([]);
+          router.refresh();
+        } catch (error) {
+          console.error("Error hiding artworks:", error);
+          alert("Failed to hide artworks");
+        }
+      });
+    }
+  };
+
+  const handleGroupUnhide = async () => {
+    if (selectedIds.length === 0) return;
+    if (confirm(`Are you sure you want to unhide ${selectedIds.length} artworks?`)) {
+      startTransition(async () => {
+        try {
+          const updatedArtworks = await unhideArtwork(selectedIds);
+          setArtworks(applyFilter(updatedArtworks));
+          setSelectedIds([]);
+          router.refresh();
+        } catch (error) {
+          console.error("Error unhiding artworks:", error);
+          alert("Failed to unhide artworks");
+        }
+      });
+    }
+  };
+
+  // Индивидуальные действия (без изменений)
   const handleApprove = async (id: number) => {
     if (confirm("Are you sure you want to approve this artwork?")) {
       startTransition(async () => {
         try {
           const updatedArtworks = await approveArtwork(id);
           setArtworks(applyFilter(updatedArtworks));
-          router.refresh(); // Обновляем страницу
+          router.refresh();
         } catch (error) {
           console.error("Error approving artwork:", error);
           alert("Failed to approve artwork");
@@ -66,12 +144,12 @@ export function AdminArtworksGrid({ initialArtworks, filter }: AdminArtworksGrid
         try {
           const updatedArtworks = await deleteArtwork(id);
           setArtworks(applyFilter(updatedArtworks));
-          router.refresh(); // Обновляем страницу
+          router.refresh();
         } catch (error) {
           console.error("Error deleting artwork:", error);
           alert("Failed to delete artwork");
         }
-    });
+      });
     }
   };
 
@@ -81,7 +159,7 @@ export function AdminArtworksGrid({ initialArtworks, filter }: AdminArtworksGrid
         try {
           const updatedArtworks = await hideArtwork(id);
           setArtworks(applyFilter(updatedArtworks));
-          router.refresh(); // Обновляем страницу
+          router.refresh();
         } catch (error) {
           console.error("Error hiding artwork:", error);
           alert("Failed to hide artwork");
@@ -96,7 +174,7 @@ export function AdminArtworksGrid({ initialArtworks, filter }: AdminArtworksGrid
         try {
           const updatedArtworks = await unhideArtwork(id);
           setArtworks(applyFilter(updatedArtworks));
-          router.refresh(); // Обновляем страницу
+          router.refresh();
         } catch (error) {
           console.error("Error unhiding artwork:", error);
           alert("Failed to unhide artwork");
@@ -105,8 +183,58 @@ export function AdminArtworksGrid({ initialArtworks, filter }: AdminArtworksGrid
     }
   };
 
+  // Определяем, какие кнопки показывать
+  const selectedArtworks = artworks.filter((art) => selectedIds.includes(art.id));
+  const canApprove = selectedArtworks.some((art) => !art.isApproved);
+  const canHide = selectedArtworks.some((art) => art.isApproved && !art.isHidden);
+  const canUnhide = selectedArtworks.some((art) => art.isHidden);
+  const canDelete = selectedIds.length > 0; // Удаление всегда доступно
+
   return (
     <>
+      {/* Панель групповых действий */}
+      {selectedIds.length > 0 && (
+        <div className="mb-8 flex flex-col md:flex-row gap-2 justify-center top-0 z-10 bg-zinc-100 dark:bg-zinc-900 py-0 px-4">
+          {canApprove && (
+            <Button
+              onClick={handleGroupApprove}
+              disabled={isPending}
+              className="w-full md:w-auto bg-blue-600 text-white hover:bg-blue-700"
+            >
+              Approve Selected ({selectedIds.length})
+            </Button>
+          )}
+          {canHide && (
+            <Button
+              onClick={handleGroupHide}
+              disabled={isPending}
+              className="w-full md:w-auto bg-yellow-600 text-white hover:bg-yellow-700"
+            >
+              Hide Selected ({selectedIds.length})
+            </Button>
+          )}
+          {canUnhide && (
+            <Button
+              onClick={handleGroupUnhide}
+              disabled={isPending}
+              className="w-full md:w-auto bg-green-600 text-white hover:bg-green-700"
+            >
+              Unhide Selected ({selectedIds.length})
+            </Button>
+          )}
+          {canDelete && (
+            <Button
+              onClick={handleGroupDelete}
+              disabled={isPending}
+              variant="destructive"
+              className="w-full md:w-auto"
+            >
+              Delete Selected ({selectedIds.length})
+            </Button>
+          )}
+        </div>
+      )}
+
       {artworks.length === 0 ? (
         <div className="text-center py-12">
           <h2 className="text-2xl font-semibold mb-2">No artworks found</h2>
@@ -119,8 +247,17 @@ export function AdminArtworksGrid({ initialArtworks, filter }: AdminArtworksGrid
           {artworks.map((artwork) => (
             <Card
               key={artwork.id}
-              className="overflow-hidden hover:shadow-lg transition-shadow h-full"
+              className="overflow-hidden hover:shadow-lg transition-shadow h-full relative"
             >
+              <div className="absolute top-2 left-2 z-10">
+                <input
+                  type="checkbox"
+                  checked={selectedIds.includes(artwork.id)}
+                  onChange={() => toggleSelection(artwork.id)}
+                  disabled={isPending}
+                  className="h-5 w-5"
+                />
+              </div>
               <div className="relative w-full aspect-square">
                 {artwork.image ? (
                   <a
