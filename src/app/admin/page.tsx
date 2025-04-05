@@ -11,71 +11,48 @@ import { Artwork } from "@/lib/data";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import ClientLogoutForm from "./ClientLogoutForm";
-import { ADMIN_DISCORD_IDS } from "@/lib/constants"; // Импорт списка админов
+import { ADMIN_DISCORD_IDS, PER_PAGE } from "@/lib/constants";
 
 export const revalidate = 0;
 
 export default async function AdminPage({
   searchParams,
 }: {
-  searchParams: Promise<{ search?: string; filter?: string }>;
+  searchParams: Promise<{ search?: string; filter?: string; page?: string }>;
 }) {
-  // Проверяем наличие Discord ID в cookies
   const cookieStore = await cookies();
   const discordId = cookieStore.get("discord_id")?.value;
 
-  // Если нет discord_id или он не в списке админов, перенаправляем на логин
   if (!discordId || !ADMIN_DISCORD_IDS.includes(discordId)) {
     redirect("/admin/login");
   }
 
-  // Создаем клиент Supabase (без передачи сессии, так как используем анонимный ключ)
-  const supabase = createClient(
-    process.env.SUPABASE_URL!,
-    process.env.SUPABASE_ANON_KEY!
-  );
-
-  // Получаем данные пользователя (опционально, если нужно для отображения)
-  const { data: user, error: userError } = await supabase.auth.getUser();
-  if (userError) {
-    console.error("Error fetching user:", userError);
-  }
+  const supabase = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_ANON_KEY!);
 
   const resolvedSearchParams = await searchParams;
   const searchTerm = resolvedSearchParams.search || "";
   const filter = resolvedSearchParams.filter || "all";
+  const page = parseInt(resolvedSearchParams.page || "1", 10) || 1;
+  const perPage = PER_PAGE;
 
-  const { count: allCount } = await supabase
-    .from("artworks")
-    .select("*", { count: "exact", head: true });
-
-  const { count: approvedCount } = await supabase
-    .from("artworks")
-    .select("*", { count: "exact", head: true })
-    .eq("is_approved", true)
-    .eq("is_hidden", false);
-
-  const { count: hiddenCount } = await supabase
-    .from("artworks")
-    .select("*", { count: "exact", head: true })
-    .eq("is_hidden", true);
-
-  const { count: pendingCount } = await supabase
-    .from("artworks")
-    .select("*", { count: "exact", head: true })
-    .eq("is_approved", false)
-    .eq("is_hidden", false);
+  // Параллельный подсчет статусов
+  const [all, approved, hidden, pending] = await Promise.all([
+    supabase.from("artworks").select("*", { count: "exact", head: true }),
+    supabase.from("artworks").select("*", { count: "exact", head: true }).eq("is_approved", true).eq("is_hidden", false),
+    supabase.from("artworks").select("*", { count: "exact", head: true }).eq("is_hidden", true),
+    supabase.from("artworks").select("*", { count: "exact", head: true }).eq("is_approved", false).eq("is_hidden", false),
+  ]);
 
   const statusCounts = {
-    all: allCount || 0,
-    approved: approvedCount || 0,
-    hidden: hiddenCount || 0,
-    pending: pendingCount || 0,
+    all: all.count || 0,
+    approved: approved.count || 0,
+    hidden: hidden.count || 0,
+    pending: pending.count || 0,
   };
 
   let query = supabase
     .from("artworks")
-    .select("*")
+    .select("id, title, description, image_url, username, is_approved, is_hidden", { count: "exact" })
     .order("id", { ascending: false });
 
   if (searchTerm) {
@@ -99,7 +76,7 @@ export default async function AdminPage({
       break;
   }
 
-  const { data: artworks, error } = await query;
+  const { data: artworks, count, error } = await query.range((page - 1) * perPage, page * perPage - 1);
 
   if (error) {
     console.error("Error fetching artworks:", error);
@@ -114,6 +91,8 @@ export default async function AdminPage({
     isApproved: artwork.is_approved,
     isHidden: artwork.is_hidden,
   }));
+
+  const totalPages = Math.ceil((count || 0) / perPage);
 
   return (
     <div className="min-h-screen bg-zinc-100 dark:bg-zinc-900 relative">
@@ -144,7 +123,13 @@ export default async function AdminPage({
           Admin Review Panel ({filter.charAt(0).toUpperCase() + filter.slice(1)})
         </h1>
         <AdminSearch initialSearchTerm={searchTerm} statusCounts={statusCounts} />
-        <AdminArtworksGrid initialArtworks={mappedArtworks} filter={filter} />
+        <AdminArtworksGrid
+          initialArtworks={mappedArtworks}
+          filter={filter}
+          currentPage={page}
+          totalPages={totalPages}
+          perPage={perPage}
+        />
       </div>
 
       <footer className="py-8 mt-12 border-t border-zinc-200 dark:border-zinc-800">

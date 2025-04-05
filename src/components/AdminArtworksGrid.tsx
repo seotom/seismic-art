@@ -16,13 +16,23 @@ import { Button } from "@/components/ui/button";
 import Image from "next/image";
 import { Artwork } from "@/lib/data";
 import { approveArtwork, deleteArtwork, hideArtwork, unhideArtwork } from "@/app/admin/actions";
+import { PER_PAGE } from "@/lib/constants";
 
 interface AdminArtworksGridProps {
   initialArtworks: Artwork[];
   filter: string;
+  currentPage: number;
+  totalPages: number;
+  perPage: number;
 }
 
-export function AdminArtworksGrid({ initialArtworks, filter }: AdminArtworksGridProps) {
+export function AdminArtworksGrid({
+  initialArtworks,
+  filter,
+  currentPage,
+  totalPages,
+  perPage,
+}: AdminArtworksGridProps) {
   const [artworks, setArtworks] = useState<Artwork[]>(initialArtworks);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [isPending, startTransition] = useTransition();
@@ -122,7 +132,7 @@ export function AdminArtworksGrid({ initialArtworks, filter }: AdminArtworksGrid
     }
   };
 
-  // Индивидуальные действия (без изменений)
+  // Индивидуальные действия
   const handleApprove = async (id: number) => {
     if (confirm("Are you sure you want to approve this artwork?")) {
       startTransition(async () => {
@@ -183,18 +193,25 @@ export function AdminArtworksGrid({ initialArtworks, filter }: AdminArtworksGrid
     }
   };
 
-  // Определяем, какие кнопки показывать
   const selectedArtworks = artworks.filter((art) => selectedIds.includes(art.id));
   const canApprove = selectedArtworks.some((art) => !art.isApproved);
   const canHide = selectedArtworks.some((art) => art.isApproved && !art.isHidden);
   const canUnhide = selectedArtworks.some((art) => art.isHidden);
-  const canDelete = selectedIds.length > 0; // Удаление всегда доступно
+  const canDelete = selectedIds.length > 0;
+
+  // Переключение страниц
+  const handlePageChange = (newPage: number) => {
+    startTransition(() => {
+      const url = new URLSearchParams(window.location.search);
+      url.set("page", newPage.toString());
+      router.push(`/admin?${url.toString()}`);
+    });
+  };
 
   return (
     <>
-      {/* Панель групповых действий */}
       {selectedIds.length > 0 && (
-        <div className="mb-8 flex flex-col md:flex-row gap-2 justify-center top-0 z-10 bg-zinc-100 dark:bg-zinc-900 py-0 px-4">
+        <div className="mb-6 flex flex-col md:flex-row gap-2 justify-center sticky top-0 z-10 bg-zinc-100 dark:bg-zinc-900 py-4 px-4">
           {canApprove && (
             <Button
               onClick={handleGroupApprove}
@@ -243,100 +260,123 @@ export function AdminArtworksGrid({ initialArtworks, filter }: AdminArtworksGrid
           </p>
         </div>
       ) : (
-        <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {artworks.map((artwork) => (
-            <Card
-              key={artwork.id}
-              className="overflow-hidden hover:shadow-lg transition-shadow h-full relative"
-            >
-              <div className="absolute top-2 left-2 z-10">
-                <input
-                  type="checkbox"
-                  checked={selectedIds.includes(artwork.id)}
-                  onChange={() => toggleSelection(artwork.id)}
-                  disabled={isPending}
-                  className="h-5 w-5"
-                />
-              </div>
-              <div className="relative w-full aspect-square">
-                {artwork.image ? (
-                  <a
-                    href={artwork.image}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="hover:scale-125 hover:opacity-60 hover:shadow-lg transition-all duration-300"
-                  >
-                    <Image
-                      src={artwork.image}
-                      alt={artwork.title}
-                      fill
-                      className="object-cover hover:-translate-y-1 transition-transform duration-300"
-                    />
-                  </a>
-                ) : (
-                  <div className="w-full h-full bg-gray-200 flex items-center justify-center">
-                    <span>No Image</span>
-                  </div>
-                )}
-              </div>
-              <CardHeader>
-                <CardTitle className="text-lg">{artwork.title}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <CardDescription className="line-clamp-3">
-                  {artwork.description}
-                </CardDescription>
-              </CardContent>
-              <CardFooter className="text-xs text-zinc-500 italic flex flex-col items-start gap-2">
-                <div className="mb-4">By {artwork.username}</div>
-                <div className="font-bold">
-                  Status: {artwork.isApproved ? "Approved" : "Pending"}{" "}
-                  {artwork.isHidden && "(Hidden)"}
-                </div>
-                <div className="flex gap-2 mt-2">
-                  {!artwork.isApproved && (
-                    <Button
-                      size="sm"
-                      className="bg-blue-600 text-white hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600"
-                      onClick={() => handleApprove(artwork.id)}
-                      disabled={isPending}
-                    >
-                      Approve
-                    </Button>
-                  )}
-                  {artwork.isApproved && !artwork.isHidden && (
-                    <Button
-                      size="sm"
-                      className="bg-yellow-600 text-white hover:bg-yellow-700 dark:bg-yellow-500 dark:hover:bg-yellow-600"
-                      onClick={() => handleHide(artwork.id)}
-                      disabled={isPending}
-                    >
-                      Hide
-                    </Button>
-                  )}
-                  {artwork.isHidden && (
-                    <Button
-                      size="sm"
-                      className="bg-green-600 text-white hover:bg-green-700 dark:bg-green-500 dark:hover:bg-green-600"
-                      onClick={() => handleUnhide(artwork.id)}
-                      disabled={isPending}
-                    >
-                      Unhide
-                    </Button>
-                  )}
-                  <Button
-                    variant="destructive"
-                    size="sm"
-                    onClick={() => handleDelete(artwork.id)}
+        <>
+          <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            {artworks.map((artwork) => (
+              <Card
+                key={artwork.id}
+                className="overflow-hidden hover:shadow-lg transition-shadow h-full relative"
+              >
+                <div className="absolute top-2 left-2 z-10">
+                  <input
+                    type="checkbox"
+                    checked={selectedIds.includes(artwork.id)}
+                    onChange={() => toggleSelection(artwork.id)}
                     disabled={isPending}
-                  >
-                    Delete
-                  </Button>
+                    className="h-5 w-5"
+                  />
                 </div>
-              </CardFooter>
-            </Card>
-          ))}
-        </section>
+                <div className="relative w-full aspect-square">
+                  {artwork.image ? (
+                    <a
+                      href={artwork.image}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="hover:scale-125 hover:opacity-60 hover:shadow-lg transition-all duration-300"
+                    >
+                      <Image
+                        src={artwork.image}
+                        alt={artwork.title}
+                        fill
+                        className="object-cover hover:-translate-y-1 transition-transform duration-300"
+                      />
+                    </a>
+                  ) : (
+                    <div className="w-full h-full bg-gray-200 flex items-center justify-center">
+                      <span>No Image</span>
+                    </div>
+                  )}
+                </div>
+                <CardHeader>
+                  <CardTitle className="text-lg">{artwork.title}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <CardDescription className="line-clamp-3">
+                    {artwork.description}
+                  </CardDescription>
+                </CardContent>
+                <CardFooter className="text-xs text-zinc-500 italic flex flex-col items-start gap-2">
+                  <div className="mb-4">By {artwork.username}</div>
+                  <div className="font-bold">
+                    Status: {artwork.isApproved ? "Approved" : "Pending"}{" "}
+                    {artwork.isHidden && "(Hidden)"}
+                  </div>
+                  <div className="flex gap-2 mt-2">
+                    {!artwork.isApproved && (
+                      <Button
+                        size="sm"
+                        className="bg-blue-600 text-white hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600"
+                        onClick={() => handleApprove(artwork.id)}
+                        disabled={isPending}
+                      >
+                        Approve
+                      </Button>
+                    )}
+                    {artwork.isApproved && !artwork.isHidden && (
+                      <Button
+                        size="sm"
+                        className="bg-yellow-600 text-white hover:bg-yellow-700 dark:bg-yellow-500 dark:hover:bg-yellow-600"
+                        onClick={() => handleHide(artwork.id)}
+                        disabled={isPending}
+                      >
+                        Hide
+                      </Button>
+                    )}
+                    {artwork.isHidden && (
+                      <Button
+                        size="sm"
+                        className="bg-green-600 text-white hover:bg-green-700 dark:bg-green-500 dark:hover:bg-green-600"
+                        onClick={() => handleUnhide(artwork.id)}
+                        disabled={isPending}
+                      >
+                        Unhide
+                      </Button>
+                    )}
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      onClick={() => handleDelete(artwork.id)}
+                      disabled={isPending}
+                    >
+                      Delete
+                    </Button>
+                  </div>
+                </CardFooter>
+              </Card>
+            ))}
+          </section>
+
+          {/* Пагинация */}
+          <div className="mt-12 pt-12 border-t border-zinc-200 dark:border-zinc-800 flex justify-center items-center gap-4">
+            <Button
+              onClick={() => handlePageChange(currentPage - 1)}
+              disabled={isPending || currentPage === 1}
+              variant="outline"
+            >
+              Previous
+            </Button>
+            <span>
+              Page {currentPage} of {totalPages} {isPending && "(Loading...)"}
+            </span>
+            <Button
+              onClick={() => handlePageChange(currentPage + 1)}
+              disabled={isPending || currentPage === totalPages}
+              variant="outline"
+            >
+              Next
+            </Button>
+          </div>
+        </>
       )}
     </>
   );
