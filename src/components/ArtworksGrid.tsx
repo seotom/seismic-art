@@ -2,31 +2,50 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ArtworkCard } from "@/components/ArtworkCard";
 import { SearchBar } from "@/components/SearchBar";
 import { Artwork } from "@/lib/data";
+import { Button } from "@/components/ui/button";
 
 interface ArtworksGridProps {
   initialArtworks: Artwork[];
+  initialSearchTerm: string;
+  currentPage: number;
+  totalPages: number;
+  perPage: number;
 }
 
-export function ArtworksGrid({ initialArtworks }: ArtworksGridProps) {
+export function ArtworksGrid({
+  initialArtworks,
+  initialSearchTerm,
+  currentPage,
+  totalPages,
+  perPage,
+}: ArtworksGridProps) {
+  const [searchTerm, setSearchTerm] = useState(initialSearchTerm);
+  const [isPending, startTransition] = useTransition();
   const router = useRouter();
-  const [searchTerm, setSearchTerm] = useState("");
 
   const handleSearchChange = (value: string) => {
     setSearchTerm(value);
-    router.push(`/?search=${encodeURIComponent(value)}`);
+    startTransition(() => {
+      const url = new URLSearchParams(window.location.search);
+      if (value) url.set("search", encodeURIComponent(value));
+      else url.delete("search");
+      url.set("page", "1"); // Сбрасываем на первую страницу при новом поиске
+      router.push(`/?${url.toString()}`);
+    });
   };
 
-  const filteredArtworks = initialArtworks.filter(
-    (artwork) =>
-      artwork.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      artwork.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      artwork.username.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const handlePageChange = (newPage: number) => {
+    startTransition(() => {
+      const url = new URLSearchParams(window.location.search);
+      url.set("page", newPage.toString());
+      router.push(`/?${url.toString()}`);
+    });
+  };
 
   return (
     <>
@@ -34,7 +53,7 @@ export function ArtworksGrid({ initialArtworks }: ArtworksGridProps) {
         <SearchBar searchTerm={searchTerm} onSearchChange={handleSearchChange} />
       </div>
 
-      {filteredArtworks.length === 0 ? (
+      {initialArtworks.length === 0 ? (
         <div className="text-center py-12">
           <h2 className="text-2xl font-semibold mb-2">No artworks found</h2>
           <p className="text-zinc-600 dark:text-zinc-400">
@@ -42,18 +61,41 @@ export function ArtworksGrid({ initialArtworks }: ArtworksGridProps) {
           </p>
         </div>
       ) : (
-        <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {filteredArtworks.map((artwork) => (
-            <ArtworkCard
-              key={artwork.id}
-              id={artwork.id}
-              title={artwork.title}
-              description={artwork.description}
-              image={artwork.image}
-              username={artwork.username}
-            />
-          ))}
-        </section>
+        <>
+          <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            {initialArtworks.map((artwork) => (
+              <ArtworkCard
+                key={artwork.id}
+                id={artwork.id}
+                title={artwork.title}
+                description={artwork.description}
+                image={artwork.image}
+                username={artwork.username}
+              />
+            ))}
+          </section>
+
+          {/* Пагинация */}
+          <div className="mt-12 pt-12 border-t border-zinc-200 dark:border-zinc-800 flex justify-center items-center gap-4">
+            <Button
+              onClick={() => handlePageChange(currentPage - 1)}
+              disabled={isPending || currentPage === 1}
+              variant="outline"
+            >
+              Previous
+            </Button>
+            <span>
+              Page {currentPage} of {totalPages} {isPending && "(Loading...)"}
+            </span>
+            <Button
+              onClick={() => handlePageChange(currentPage + 1)}
+              disabled={isPending || currentPage === totalPages}
+              variant="outline"
+            >
+              Next
+            </Button>
+          </div>
+        </>
       )}
     </>
   );
