@@ -211,7 +211,7 @@ export function AdminArtworksGrid({
   return (
     <>
       {selectedIds.length > 0 && (
-        <div className="mb-6 flex flex-col md:flex-row gap-2 justify-center sticky top-0 z-10 bg-zinc-100 dark:bg-zinc-900 py-4 px-4">
+        <div className="mb-6 flex flex-col md:flex-row gap-2 justify-center top-0 z-10 bg-zinc-100 dark:bg-zinc-900 py-4 px-4">
           {canApprove && (
             <Button
               onClick={handleGroupApprove}
