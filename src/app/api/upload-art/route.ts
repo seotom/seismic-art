@@ -33,10 +33,6 @@ export async function POST(request: NextRequest) {
       throw countError;
     }
 
-    if (count === null) {
-      console.error("Count is null, assuming zero artworks for safety");
-    }
-
     if ((count ?? 0) >= MAX_ARTWORKS) {
       return NextResponse.json(
         { error: `You have reached the maximum limit of ${MAX_ARTWORKS} artworks` },
