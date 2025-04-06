@@ -24,7 +24,8 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
   const [error, setError] = useState<string | null>(null);
   const [submittedCount, setSubmittedCount] = useState<number>(0);
 
-  // Функция для получения username из cookies
+  const displayMaxArtworks = MAX_ARTWORKS === 10 ? 5 : MAX_ARTWORKS;
+
   const getDiscordUsernameFromCookies = () => {
     const cookieDiscordUsername = document.cookie
       .split("; ")
@@ -33,30 +34,16 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
     return cookieDiscordUsername ? decodeURIComponent(cookieDiscordUsername) : null;
   };
 
-  // Обновление состояния при открытии и динамически
   useEffect(() => {
     if (isOpen) {
       const username = getDiscordUsernameFromCookies();
       setDiscordUsername(username);
-
       if (username) {
         checkLimit(username);
       }
-
-      // Слушаем изменения cookies (например, после авторизации)
-      const interval = setInterval(() => {
-        const updatedUsername = getDiscordUsernameFromCookies();
-        if (updatedUsername !== discordUsername) {
-          setDiscordUsername(updatedUsername);
-          if (updatedUsername) checkLimit(updatedUsername);
-        }
-      }, 1000); // Проверяем каждую секунду
-
-      return () => clearInterval(interval); // Очищаем при закрытии
     }
   }, [isOpen]);
 
-  // Сброс состояния при закрытии
   useEffect(() => {
     if (!isOpen) {
       setFile(null);
@@ -87,7 +74,7 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
         if (result.limitReached) {
           setError(`You have reached the maximum limit of ${MAX_ARTWORKS} artworks`);
         } else {
-          setError(null); // Сбрасываем ошибку, если лимит не достигнут
+          setError(null);
         }
       }
     } catch (err) {
@@ -126,7 +113,7 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
       setArtName("");
       setDescription("");
       setSubmittedCount((prev) => prev + 1);
-      setError(null); // Сбрасываем ошибку после успеха
+      setError(null);
       setTimeout(() => onClose(), 5000);
     } catch (error) {
       console.error("Error submitting artwork:", error);
@@ -136,8 +123,9 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
     }
   };
 
-  // Проверяем, можно ли активировать кнопку
   const isFormValid = file && artName && description && discordUsername && !isSubmitting;
+
+  console.log("MAX_ARTWORKS just before render:", MAX_ARTWORKS); // Отладка
 
   if (!isOpen) return null;
 
@@ -189,7 +177,7 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
                 <li className="mb-1">2. File size max. <u>10 Mb</u></li>
                 <li className="mb-1">3. All submitted work will be checked <u>manually</u></li>
                 <li className="mb-1">
-                  4. Maximum <u>{MAX_ARTWORKS} artworks</u> per user (you submitted {submittedCount})
+                  4. Maximum <u>{MAX_ARTWORKS} arts</u> per user (you submitted {submittedCount})
                 </li>
               </ul>
             </p>
@@ -267,7 +255,7 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
                 <Button
                   type="submit"
                   className="bg-blue-600 text-white hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600"
-                  disabled={!isFormValid} // Используем isFormValid
+                  disabled={!isFormValid}
                 >
                   {isSubmitting ? "Submitting..." : "Submit"}
                 </Button>

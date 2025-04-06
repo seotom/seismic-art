@@ -1,12 +1,13 @@
-// srs/lib/constants.ts
+// src/lib/constants.ts
 
-export const MAX_ARTWORKS = process.env.MAX_ARTWORKS
-  ? parseInt(process.env.MAX_ARTWORKS, 10)
-  : 10; // Значение по умолчанию, если .env не задан
+const rawMaxArtworks = process.env.NEXT_PUBLIC_MAX_ARTWORKS;
+export const MAX_ARTWORKS = rawMaxArtworks && !isNaN(parseInt(rawMaxArtworks, 10))
+  ? parseInt(rawMaxArtworks, 10)
+  : 10;
 
 export const ADMIN_DISCORD_IDS = process.env.ADMIN_DISCORD_IDS
-? process.env.ADMIN_DISCORD_IDS.split(",")
-: [];
+  ? process.env.ADMIN_DISCORD_IDS.split(",")
+  : [];
 
-export const PER_PAGE = 4; // Для админки
-export const HOME_PER_PAGE = 4; // Для главной страницы
+export const PER_PAGE = 4;
+export const HOME_PER_PAGE = 4;
