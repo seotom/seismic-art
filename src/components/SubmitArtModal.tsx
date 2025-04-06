@@ -170,7 +170,7 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
             <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-5 italic">
               <ul>
                 <li className="mb-1">1. Make sure you're <u>not using AI</u> generation art</li>
-                <li className="mb-1">2. File size max. <u>5 Mb</u></li>
+                <li className="mb-1">2. File size max. <u>3 Mb</u></li>
                 <li className="mb-1">3. All submitted work will be checked <u>manually</u></li>
                 <li className="mb-1">
                   4. Maximum <u>{MAX_ARTWORKS} arts</u> per user (you submitted {submittedCount})

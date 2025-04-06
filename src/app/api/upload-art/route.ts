@@ -25,8 +25,8 @@ export async function POST(request: NextRequest) {
 
     // Проверка размера файла
     const fileSizeMB = file.size / (1024 * 1024);
-    if (fileSizeMB > 5) {
-      return NextResponse.json({ error: "File size exceeds 5 MB limit. Try to compress it." }, { status: 400 });
+    if (fileSizeMB > 3) {
+      return NextResponse.json({ error: "File size exceeds 3 MB limit. Try to compress it." }, { status: 400 });
     }
 
     const { count, error: countError } = await supabase

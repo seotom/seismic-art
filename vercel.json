@@ -1,7 +1,0 @@
-{
-    "functions": {
-      "api/upload-art/*.ts": {
-        "maxSize": "5MB"
-      }
-    }
-  }
