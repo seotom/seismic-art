@@ -123,8 +123,6 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
 
   const isFormValid = file && artName && description && discordUsername && !isSubmitting;
 
-  console.log("MAX_ARTWORKS just before render:", MAX_ARTWORKS); // Отладка
-
   if (!isOpen) return null;
 
   return (
