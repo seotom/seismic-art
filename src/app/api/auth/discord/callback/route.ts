@@ -10,6 +10,16 @@ const supabase = createClient(
   process.env.SUPABASE_ANON_KEY!
 );
 
+const SEISMIC_GUILD_ID = "1358476236875235530"; // Server ID
+const MAGNITUDE_4_ROLE_ID = "1358477346973159482"; // ID роли Magnitude 4.0
+const ADMIN_ROLE_ID = "1358479038695608472"; // ID роли Admin
+
+// Сопоставление ID ролей с их названиями
+const ROLE_MAP: { [key: string]: string } = {
+  "1358477346973159482": "Magnitude 4.0", // ID роли Magnitude 4.0
+  "1358479038695608472": "Admin", // ID роли Admin
+};
+
 export async function GET(request: NextRequest) {
   const requestUrl = new URL(request.url);
   const code = requestUrl.searchParams.get("code");
@@ -36,7 +46,7 @@ export async function GET(request: NextRequest) {
       grant_type: "authorization_code",
       redirect_uri: `${baseUrl}/api/auth/discord/callback`,
       code,
-      scope: "identify",
+      scope: "identify guilds.members.read", // Изменили scope для доступа к ролям
     }),
   });
 
@@ -47,6 +57,9 @@ export async function GET(request: NextRequest) {
   }
 
   const accessToken = data.access_token;
+  const refreshToken = data.refresh_token;
+  const expiresIn = data.expires_in;
+
   const userResponse = await fetch("https://discord.com/api/users/@me", {
     headers: {
       Authorization: `Bearer ${accessToken}`,
@@ -56,10 +69,51 @@ export async function GET(request: NextRequest) {
   const userData = await userResponse.json();
   const discordId = userData.id;
 
+  // Получаем данные о пользователе на сервере Seismic
+  let userRole = "Guest"; // Основная роль для отображения
+  let userRoles: string[] = []; // Все роли пользователя
+  let hasArtSubmissionRole = false; // Флаг наличия роли Magnitude 4.0 или Admin
+  try {
+    const guildMemberResponse = await fetch(
+      `https://discord.com/api/users/@me/guilds/${SEISMIC_GUILD_ID}/member`,
+      {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+      }
+    );
+
+    if (guildMemberResponse.ok) {
+      const memberData = await guildMemberResponse.json();
+
+      // Проверяем, есть ли роль Magnitude 4.0 или Admin
+      if (memberData.roles.includes(MAGNITUDE_4_ROLE_ID)) {
+        userRole = "Magnitude 4.0";
+        hasArtSubmissionRole = true;
+      } else if (memberData.roles.includes(ADMIN_ROLE_ID)) {
+        userRole = "Admin";
+        hasArtSubmissionRole = true;
+      }
+
+      // Получаем все роли пользователя и преобразуем их в названия
+      userRoles = memberData.roles
+        .map((roleId: string) => ROLE_MAP[roleId] || roleId)
+        .filter((role: string) => Object.values(ROLE_MAP).includes(role));
+    } else {
+      console.log("User is not a member of the Seismic server or an error occurred.");
+    }
+  } catch (error) {
+    console.error("Error fetching guild member data:", error);
+  }
+
   const cookieStore = await cookies();
-  cookieStore.set("discord_access_token", accessToken, { path: "/", maxAge: data.expires_in });
-  cookieStore.set("discord_username", userData.username, { path: "/", maxAge: data.expires_in });
-  cookieStore.set("discord_id", discordId, { path: "/", maxAge: data.expires_in });
+  cookieStore.set("discord_access_token", accessToken, { path: "/", maxAge: expiresIn, secure: true, httpOnly: false });
+  cookieStore.set("discord_refresh_token", refreshToken, { path: "/", maxAge: expiresIn, secure: true, httpOnly: false });
+  cookieStore.set("discord_username", userData.username, { path: "/", maxAge: expiresIn, secure: true });
+  cookieStore.set("discord_id", discordId, { path: "/", maxAge: expiresIn, secure: true });
+  cookieStore.set("discord_role", userRole, { path: "/", maxAge: expiresIn, secure: true });
+  cookieStore.set("discord_roles", JSON.stringify(userRoles), { path: "/", maxAge: expiresIn, secure: true });
+  cookieStore.set("has_art_submission_role", hasArtSubmissionRole.toString(), { path: "/", maxAge: expiresIn, secure: true });
 
   // Редирект в зависимости от state
   if (state === "admin") {
@@ -68,6 +122,6 @@ export async function GET(request: NextRequest) {
     }
     return NextResponse.redirect(`${baseUrl}/admin`);
   } else {
-    return NextResponse.redirect(`${baseUrl}/`); // Редирект на главную для публичной части
+    return NextResponse.redirect(`${baseUrl}/`);
   }
 }
