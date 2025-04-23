@@ -19,10 +19,13 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
   const [artName, setArtName] = useState("");
   const [description, setDescription] = useState("");
   const [discordUsername, setDiscordUsername] = useState<string | null>(null);
+  const [hasArtSubmissionRole, setHasArtSubmissionRole] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submittedCount, setSubmittedCount] = useState<number>(0);
+
+  const SEISMIC_SERVER_INVITE = "https://discord.gg/your-seismic-server"; // Замени на реальную ссылку
 
   const getDiscordUsernameFromCookies = () => {
     const cookieDiscordUsername = document.cookie
@@ -32,10 +35,20 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
     return cookieDiscordUsername ? decodeURIComponent(cookieDiscordUsername) : null;
   };
 
+  const getHasArtSubmissionRoleFromCookies = () => {
+    const cookieHasArtSubmissionRole = document.cookie
+      .split("; ")
+      .find((row) => row.startsWith("has_art_submission_role="))
+      ?.split("=")[1];
+    return cookieHasArtSubmissionRole === "true";
+  };
+
   useEffect(() => {
     if (isOpen) {
       const username = getDiscordUsernameFromCookies();
+      const hasRole = getHasArtSubmissionRoleFromCookies();
       setDiscordUsername(username);
+      setHasArtSubmissionRole(hasRole);
       if (username) {
         checkLimit(username);
       }
@@ -48,6 +61,7 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
       setArtName("");
       setDescription("");
       setDiscordUsername(null);
+      setHasArtSubmissionRole(false);
       setIsSubmitting(false);
       setIsSubmitted(false);
       setError(null);
@@ -88,6 +102,21 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
       return;
     }
 
+    // Проверка наличия роли Magnitude 4.0 или Admin
+    if (!hasArtSubmissionRole) {
+      setError(
+        "You need the 'Magnitude 4.0' or 'Admin' role to submit art. Join the Seismic server and react to the message in #welcome to get the role."
+      );
+      return;
+    }
+
+    // Проверка размера файла на клиенте
+    const fileSizeMB = file.size / (1024 * 1024);
+    if (fileSizeMB > 3) {
+      setError("File size exceeds 3 MB limit");
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       const formData = new FormData();
@@ -100,6 +129,11 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
         method: "POST",
         body: formData,
       });
+
+      const contentType = response.headers.get("content-type");
+      if (!contentType || !contentType.includes("application/json")) {
+        throw new Error("Server response is not JSON");
+      }
 
       const result = await response.json();
       if (!response.ok) {
@@ -173,7 +207,7 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
                 <li className="mb-1">2. File size max. <u>3 Mb</u></li>
                 <li className="mb-1">3. All submitted work will be checked <u>manually</u></li>
                 <li className="mb-1">
-                  4. Maximum <u>{MAX_ARTWORKS} arts</u> per user (you submitted {submittedCount})
+                  4. Maximum <u>{MAX_ARTWORKS} artworks</u> per user (you submitted {submittedCount})
                 </li>
               </ul>
             </p>
@@ -234,7 +268,6 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
                   htmlFor="discordUsername"
                   className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1"
                 >
-                  Discord Username
                 </label>
                 <Input
                   id="discordUsername"
