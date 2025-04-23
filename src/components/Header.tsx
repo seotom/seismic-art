@@ -6,11 +6,13 @@ import Link from "next/link";
 import Image from "next/image";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { SubmitArtModal } from "@/components/SubmitArtModal";
+import { FAQModal } from "@/components/FAQModal"; // Импортируем FAQModal
 import { Button } from "@/components/ui/button";
 import { useState, useEffect } from "react";
 
 export function Header() {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isFAQModalOpen, setIsFAQModalOpen] = useState(false); // Состояние для FAQ модального окна
   const [discordUsername, setDiscordUsername] = useState<string | null>(null);
   const [discordRoles, setDiscordRoles] = useState<string[]>([]);
   const [hasArtSubmissionRole, setHasArtSubmissionRole] = useState<boolean>(false);
@@ -48,11 +50,11 @@ export function Header() {
       "discord_access_token",
       "discord_refresh_token",
       "discord_username",
-      "discord_id", // Добавляем discord_id
+      "discord_id",
       "discord_role",
       "discord_roles",
       "has_art_submission_role",
-      "has_voting_role", // Добавляем has_voting_role
+      "has_voting_role",
     ];
 
     const pastDate = "expires=Thu, 01 Jan 1970 00:00:00 GMT";
@@ -106,7 +108,17 @@ export function Header() {
           </Link>
 
           <div className="flex flex-col md:flex-row items-center gap-4 w-full md:w-auto">
-            <nav className="w-full md:w-auto">
+            <nav className="w-full md:w-auto flex flex-col md:flex-row items-center gap-6">
+              <Link href="/leaderboard" className="text-sm font-medium underline decoration-dotted hover:decoration-solid w-full md:w-auto text-center">
+                Leaderboard
+              </Link>
+              {/* Добавляем ссылку FAQ */}
+              <button
+                onClick={() => setIsFAQModalOpen(true)}
+                className="text-sm font-medium underline decoration-dotted hover:decoration-solid w-full md:w-auto text-center"
+              >
+                FAQ
+              </button>
               {discordUsername ? (
                 <div className="flex flex-col md:flex-row items-center gap-2 w-full">
                   <Button
@@ -145,6 +157,7 @@ export function Header() {
       )}
 
       <SubmitArtModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
+      <FAQModal isOpen={isFAQModalOpen} onClose={() => setIsFAQModalOpen(false)} />
     </>
   );
 }
