@@ -27,7 +27,7 @@ export async function GET(request: NextRequest) {
     const { data, error } = await supabase
       .from("votes")
       .select("*")
-      .eq("discord_id", discordId) // Заменили user_id на discord_id
+      .eq("discord_id", discordId)
       .eq("artwork_id", parseInt(artworkId))
       .maybeSingle();
 

@@ -12,14 +12,30 @@ import { useState, useEffect } from "react";
 export function Header() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [discordUsername, setDiscordUsername] = useState<string | null>(null);
+  const [discordRoles, setDiscordRoles] = useState<string[]>([]);
+  const [hasArtSubmissionRole, setHasArtSubmissionRole] = useState<boolean>(false);
+  const [showRoleMessage, setShowRoleMessage] = useState<boolean>(false);
 
-  // Проверяем авторизацию при монтировании
+  // Проверяем авторизацию и роли при монтировании
   useEffect(() => {
     const cookieDiscordUsername = document.cookie
       .split("; ")
       .find((row) => row.startsWith("discord_username="))
       ?.split("=")[1];
     setDiscordUsername(cookieDiscordUsername ? decodeURIComponent(cookieDiscordUsername) : null);
+
+    const cookieDiscordRoles = document.cookie
+      .split("; ")
+      .find((row) => row.startsWith("discord_roles="))
+      ?.split("=")[1];
+    const roles = cookieDiscordRoles ? JSON.parse(decodeURIComponent(cookieDiscordRoles)) : [];
+    setDiscordRoles(roles);
+
+    const cookieHasArtSubmissionRole = document.cookie
+      .split("; ")
+      .find((row) => row.startsWith("has_art_submission_role="))
+      ?.split("=")[1];
+    setHasArtSubmissionRole(cookieHasArtSubmissionRole === "true");
   }, []);
 
   const handleLoginWithDiscord = () => {
@@ -27,8 +43,49 @@ export function Header() {
   };
 
   const handleLogout = () => {
-    document.cookie = "discord_username=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
+    // Список всех куки, которые нужно удалить
+    const cookieNames = [
+      "discord_access_token",
+      "discord_refresh_token",
+      "discord_username",
+      "discord_id", // Добавляем discord_id
+      "discord_role",
+      "discord_roles",
+      "has_art_submission_role",
+      "has_voting_role", // Добавляем has_voting_role
+    ];
+
+    const pastDate = "expires=Thu, 01 Jan 1970 00:00:00 GMT";
+    const paths = ["/", "/admin", "/submit-art"];
+
+    // Удаляем все куки с учётом разных путей
+    cookieNames.forEach((name) => {
+      paths.forEach((path) => {
+        document.cookie = `${name}=; path=${path}; ${pastDate}; secure; SameSite=Strict`;
+      });
+      document.cookie = `${name}=; ${pastDate}; secure; SameSite=Strict`;
+    });
+
+    // Логируем оставшиеся куки для отладки
+    console.log("Cookies after logout:", document.cookie);
+
+    // Сбрасываем состояние
     setDiscordUsername(null);
+    setDiscordRoles([]);
+    setHasArtSubmissionRole(false);
+    setShowRoleMessage(false);
+
+    // Перезагружаем страницу
+    window.location.reload();
+  };
+
+  const handleSubmitArtClick = () => {
+    if (!hasArtSubmissionRole) {
+      setShowRoleMessage(true);
+      setTimeout(() => setShowRoleMessage(false), 5000);
+    } else {
+      setIsModalOpen(true);
+    }
   };
 
   return (
@@ -55,7 +112,7 @@ export function Header() {
                   <Button
                     variant="default"
                     className="bg-stone-700 px-5 text-white hover:bg-zinc-800 dark:bg-stone-700 dark:hover:bg-stone-800 shadow-md w-full md:w-auto"
-                    onClick={() => setIsModalOpen(true)}
+                    onClick={handleSubmitArtClick}
                   >
                     Submit Art
                   </Button>
@@ -80,6 +137,13 @@ export function Header() {
           </div>
         </div>
       </header>
+
+      {showRoleMessage && (
+        <div className="fixed top-4 left-1/2 transform -translate-x-1/2 bg-yellow-100 dark:bg-yellow-900 text-yellow-800 dark:text-yellow-200 px-4 py-2 rounded shadow-md z-50">
+          Only members with the Magnitude 4.0 role can submit art.
+        </div>
+      )}
+
       <SubmitArtModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
     </>
   );
