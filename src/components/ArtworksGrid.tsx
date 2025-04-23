@@ -71,6 +71,7 @@ export function ArtworksGrid({
                 description={artwork.description}
                 image={artwork.image}
                 username={artwork.username}
+                // votes={artwork.votes}
               />
             ))}
           </section>

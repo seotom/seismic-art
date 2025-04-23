@@ -11,11 +11,13 @@ const supabase = createClient(
 );
 
 const SEISMIC_GUILD_ID = "1358476236875235530"; // Server ID
+const MAGNITUDE_1_ROLE_ID = "1358476943934357596";
 const MAGNITUDE_4_ROLE_ID = "1358477346973159482"; // ID роли Magnitude 4.0
 const ADMIN_ROLE_ID = "1358479038695608472"; // ID роли Admin
 
 // Сопоставление ID ролей с их названиями
 const ROLE_MAP: { [key: string]: string } = {
+  "1358476943934357596": "Magnitude 1.0",
   "1358477346973159482": "Magnitude 4.0", // ID роли Magnitude 4.0
   "1358479038695608472": "Admin", // ID роли Admin
 };
@@ -73,6 +75,7 @@ export async function GET(request: NextRequest) {
   let userRole = "Guest"; // Основная роль для отображения
   let userRoles: string[] = []; // Все роли пользователя
   let hasArtSubmissionRole = false; // Флаг наличия роли Magnitude 4.0 или Admin
+  let hasVotingRole = false; // Добавляем флаг для голосования
   try {
     const guildMemberResponse = await fetch(
       `https://discord.com/api/users/@me/guilds/${SEISMIC_GUILD_ID}/member`,
@@ -95,11 +98,21 @@ export async function GET(request: NextRequest) {
         hasArtSubmissionRole = true;
       }
 
+      // Проверяем роли для голосования (Magnitude 1.0 или выше)
+      if (
+        memberData.roles.includes(MAGNITUDE_1_ROLE_ID) ||
+        memberData.roles.includes(MAGNITUDE_4_ROLE_ID) ||
+        memberData.roles.includes(ADMIN_ROLE_ID)
+      ) {
+        hasVotingRole = true;
+      }
+
       // Получаем все роли пользователя и преобразуем их в названия
       userRoles = memberData.roles
         .map((roleId: string) => ROLE_MAP[roleId] || roleId)
         .filter((role: string) => Object.values(ROLE_MAP).includes(role));
     } else {
+      // console.log("User is not a member of the Seismic server or an error occurred.");
       console.log("User is not a member of the Seismic server or an error occurred.");
     }
   } catch (error) {
@@ -114,6 +127,9 @@ export async function GET(request: NextRequest) {
   cookieStore.set("discord_role", userRole, { path: "/", maxAge: expiresIn, secure: true });
   cookieStore.set("discord_roles", JSON.stringify(userRoles), { path: "/", maxAge: expiresIn, secure: true });
   cookieStore.set("has_art_submission_role", hasArtSubmissionRole.toString(), { path: "/", maxAge: expiresIn, secure: true });
+  cookieStore.set("has_voting_role", hasVotingRole.toString(), { path: "/", maxAge: expiresIn, secure: true });
+
+  // console.log("Cookies set - access_token:", accessToken, "refresh_token:", refreshToken, "role:", userRole, "roles:", userRoles, "has_art_submission_role:", hasArtSubmissionRole, "has_voting_role:", hasVotingRole);
 
   // Редирект в зависимости от state
   if (state === "admin") {
