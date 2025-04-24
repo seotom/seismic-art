@@ -18,6 +18,9 @@ interface Artwork {
   rank?: number;
 }
 
+// Отключаем кэширование для этой страницы
+export const dynamic = "force-dynamic";
+
 export default async function LeaderboardPage() {
   const { data: artworks, error } = await supabase
     .from("artworks")
@@ -47,6 +50,7 @@ export default async function LeaderboardPage() {
         return { ...artwork, votes: 0 };
       }
 
+      console.log(`Artwork ID: ${artwork.id}, Votes: ${count || 0}`); // Отладка
       return { ...artwork, votes: count || 0 };
     })
   );
