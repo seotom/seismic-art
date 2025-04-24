@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
   url.searchParams.set("client_id", process.env.DISCORD_CLIENT_ID!);
   url.searchParams.set("redirect_uri", `${baseUrl}/api/auth/discord/callback`);
   url.searchParams.set("response_type", "code");
-  url.searchParams.set("scope", "identify");
+  url.searchParams.set("scope", "identify guilds.members.read"); // Исправляем scope
 
   // Добавляем state для определения источника авторизации
   const isAdminLogin = request.nextUrl.searchParams.get("admin") === "true";

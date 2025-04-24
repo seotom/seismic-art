@@ -69,7 +69,7 @@ export function Header() {
     });
 
     // Логируем оставшиеся куки для отладки
-    console.log("Cookies after logout:", document.cookie);
+    // console.log("Cookies after logout:", document.cookie);
 
     // Сбрасываем состояние
     setDiscordUsername(null);
