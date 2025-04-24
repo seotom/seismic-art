@@ -50,7 +50,7 @@ export default async function LeaderboardPage() {
         return { ...artwork, votes: 0 };
       }
 
-      console.log(`Artwork ID: ${artwork.id}, Votes: ${count || 0}`); // Отладка
+      // console.log(`Artwork ID: ${artwork.id}, Votes: ${count || 0}`); // Отладка
       return { ...artwork, votes: count || 0 };
     })
   );
