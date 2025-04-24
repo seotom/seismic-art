@@ -18,8 +18,8 @@ const ADMIN_ROLE_ID = "1358479038695608472"; // ID роли Admin
 // Сопоставление ID ролей с их названиями
 const ROLE_MAP: { [key: string]: string } = {
   "1358476943934357596": "Magnitude 1.0",
-  "1358477346973159482": "Magnitude 4.0", // ID роли Magnitude 4.0
-  "1358479038695608472": "Admin", // ID роли Admin
+  "1358477346973159482": "Magnitude 4.0",
+  "1358479038695608472": "Admin",
 };
 
 export async function GET(request: NextRequest) {
@@ -48,7 +48,7 @@ export async function GET(request: NextRequest) {
       grant_type: "authorization_code",
       redirect_uri: `${baseUrl}/api/auth/discord/callback`,
       code,
-      scope: "identify guilds.members.read", // Изменили scope для доступа к ролям
+      scope: "identify guilds.members.read",
     }),
   });
 
@@ -75,7 +75,9 @@ export async function GET(request: NextRequest) {
   let userRole = "Guest"; // Основная роль для отображения
   let userRoles: string[] = []; // Все роли пользователя
   let hasArtSubmissionRole = false; // Флаг наличия роли Magnitude 4.0 или Admin
-  let hasVotingRole = false; // Добавляем флаг для голосования
+  let hasVotingRole = false; // Флаг для голосования
+
+  // Попытка получить роли через пользовательский токен
   try {
     const guildMemberResponse = await fetch(
       `https://discord.com/api/users/@me/guilds/${SEISMIC_GUILD_ID}/member`,
@@ -88,6 +90,7 @@ export async function GET(request: NextRequest) {
 
     if (guildMemberResponse.ok) {
       const memberData = await guildMemberResponse.json();
+      // console.log("Guild member data (user token):", memberData);
 
       // Проверяем, есть ли роль Magnitude 4.0 или Admin
       if (memberData.roles.includes(MAGNITUDE_4_ROLE_ID)) {
@@ -116,8 +119,59 @@ export async function GET(request: NextRequest) {
       console.log("User is not a member of the Seismic server or an error occurred.");
     }
   } catch (error) {
-    console.error("Error fetching guild member data:", error);
+    console.error("Error fetching guild member data (user token):", error);
   }
+
+  // Если роли не получены, пробуем запросить через бота
+  if (userRoles.length === 0) {
+    // console.log("Attempting to fetch roles using bot token...");
+    try {
+      const botGuildMemberResponse = await fetch(
+        `https://discord.com/api/guilds/${SEISMIC_GUILD_ID}/members/${discordId}`,
+        {
+          headers: {
+            Authorization: `Bot ${process.env.DISCORD_BOT_TOKEN}`,
+          },
+        }
+      );
+
+      if (botGuildMemberResponse.ok) {
+        const botMemberData = await botGuildMemberResponse.json();
+        // console.log("Guild member data (bot token):", botMemberData);
+
+        // Проверяем роли заново
+        if (botMemberData.roles.includes(MAGNITUDE_4_ROLE_ID)) {
+          userRole = "Magnitude 4.0";
+          hasArtSubmissionRole = true;
+        } else if (botMemberData.roles.includes(ADMIN_ROLE_ID)) {
+          userRole = "Admin";
+          hasArtSubmissionRole = true;
+        }
+
+        if (
+          botMemberData.roles.includes(MAGNITUDE_1_ROLE_ID) ||
+          botMemberData.roles.includes(MAGNITUDE_4_ROLE_ID) ||
+          botMemberData.roles.includes(ADMIN_ROLE_ID)
+        ) {
+          hasVotingRole = true;
+        }
+
+        userRoles = botMemberData.roles
+          .map((roleId: string) => ROLE_MAP[roleId] || roleId)
+          .filter((role: string) => Object.values(ROLE_MAP).includes(role));
+      } else {
+        // console.log("Failed to fetch guild member data with bot token:", await botGuildMemberResponse.json());
+      }
+    } catch (error) {
+      console.error("Error fetching guild member data (bot token):", error);
+    }
+  }
+
+  // Логируем итоговые данные
+  // console.log("Final user roles:", userRoles);
+  // console.log("User role:", userRole);
+  // console.log("Has voting role:", hasVotingRole);
+  // console.log("Has art submission role:", hasArtSubmissionRole);
 
   const cookieStore = await cookies();
   cookieStore.set("discord_access_token", accessToken, { path: "/", maxAge: expiresIn, secure: true, httpOnly: false });
@@ -128,8 +182,6 @@ export async function GET(request: NextRequest) {
   cookieStore.set("discord_roles", JSON.stringify(userRoles), { path: "/", maxAge: expiresIn, secure: true });
   cookieStore.set("has_art_submission_role", hasArtSubmissionRole.toString(), { path: "/", maxAge: expiresIn, secure: true });
   cookieStore.set("has_voting_role", hasVotingRole.toString(), { path: "/", maxAge: expiresIn, secure: true });
-
-  // console.log("Cookies set - access_token:", accessToken, "refresh_token:", refreshToken, "role:", userRole, "roles:", userRoles, "has_art_submission_role:", hasArtSubmissionRole, "has_voting_role:", hasVotingRole);
 
   // Редирект в зависимости от state
   if (state === "admin") {

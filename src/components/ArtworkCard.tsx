@@ -44,7 +44,7 @@ export function ArtworkCard({ id, title, description, image, username }: Artwork
 
   const checkAuthStatus = async () => {
     const cookies = document.cookie;
-    console.log(`ArtworkCard (id: ${id}) cookies:`, cookies);
+    // console.log(`ArtworkCard (id: ${id}) cookies:`, cookies);
 
     const discordId = cookies
       .split("; ")
@@ -52,8 +52,8 @@ export function ArtworkCard({ id, title, description, image, username }: Artwork
       ?.split("=")[1];
     const authenticated = !!discordId;
     setIsAuthenticated(authenticated);
-    console.log(`ArtworkCard (id: ${id}) isAuthenticated:`, authenticated);
-    console.log(`ArtworkCard (id: ${id}) discordId:`, discordId || "not found");
+    // console.log(`ArtworkCard (id: ${id}) isAuthenticated:`, authenticated);
+    // console.log(`ArtworkCard (id: ${id}) discordId:`, discordId || "not found");
 
     if (discordId) {
       const cookieHasVotingRole = cookies
@@ -61,7 +61,7 @@ export function ArtworkCard({ id, title, description, image, username }: Artwork
         .find((row) => row.startsWith("has_voting_role="))
         ?.split("=")[1];
       setHasVotingRole(cookieHasVotingRole === "true");
-      console.log(`ArtworkCard (id: ${id}) hasVotingRole:`, cookieHasVotingRole === "true");
+      // console.log(`ArtworkCard (id: ${id}) hasVotingRole:`, cookieHasVotingRole === "true");
 
       try {
         const response = await fetch(`/api/check-vote?artworkId=${id}`);
@@ -72,13 +72,13 @@ export function ArtworkCard({ id, title, description, image, username }: Artwork
         }
 
         setHasVoted(result.hasVoted);
-        console.log(`ArtworkCard (id: ${id}) hasVoted:`, result.hasVoted);
+        // console.log(`ArtworkCard (id: ${id}) hasVoted:`, result.hasVoted);
       } catch (error) {
         console.error("Error checking vote status:", error);
         setHasVoted(false);
       }
     } else {
-      console.log(`ArtworkCard (id: ${id}) discordId not found in cookies`);
+      // console.log(`ArtworkCard (id: ${id}) discordId not found in cookies`);
       setHasVotingRole(false);
       setHasVoted(false);
     }
