@@ -115,7 +115,8 @@ export async function GET(request: NextRequest) {
         .map((roleId: string) => ROLE_MAP[roleId] || roleId)
         .filter((role: string) => Object.values(ROLE_MAP).includes(role));
     } else {
-      // console.log("User is not a member of the Seismic server or an error occurred:", await guildMemberResponse.json());
+      // console.log("User is not a member of the Seismic server or an error occurred.");
+      console.log("User is not a member of the Seismic server or an error occurred.");
     }
   } catch (error) {
     console.error("Error fetching guild member data (user token):", error);
