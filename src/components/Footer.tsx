@@ -60,7 +60,7 @@ export function Footer() {
       {/* Информационное сообщение */}
       {showRoleMessage && (
         <div className="fixed top-4 left-1/2 transform -translate-x-1/2 bg-yellow-100 dark:bg-yellow-900 text-yellow-800 dark:text-yellow-200 px-4 py-2 rounded shadow-md z-50">
-          Only members with the Magnitude 4.0 role can submit art.
+          Only members with at least Magnitude 3.0 role can submit art.
         </div>
       )}
 

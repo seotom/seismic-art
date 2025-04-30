@@ -4,12 +4,22 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { Artwork } from "@/lib/data";
 import sharp from "sharp";
-import { MAX_ARTWORKS } from "@/lib/constants"; // Импорт константы
+import { transliterate } from "transliteration";
 
 const supabase = createClient(
   process.env.SUPABASE_URL!,
   process.env.SUPABASE_ANON_KEY!
 );
+
+// Функция для санирования имени файла
+const sanitizeFileName = (fileName: string): string => {
+  const nameWithoutExtension = fileName.split(".").slice(0, -1).join(".");
+  const transliteratedName = transliterate(nameWithoutExtension)
+    .replace(/[^a-zA-Z0-9-_]/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
+  return `${transliteratedName}.webp`;
+};
 
 export async function POST(request: NextRequest) {
   try {
@@ -23,27 +33,57 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "All fields are required" }, { status: 400 });
     }
 
+    // Получаем discord_id из кук
+    const cookies = request.headers.get("cookie") || "";
+    const discordId = cookies
+      .split("; ")
+      .find((row) => row.startsWith("discord_id="))
+      ?.split("=")[1];
+
+    if (!discordId) {
+      return NextResponse.json({ error: "Discord ID not found in cookies" }, { status: 401 });
+    }
+
+    // Запрашиваем upload_limit из таблицы user_roles
+    const { data: userRoleData, error: userRoleError } = await supabase
+      .from("user_roles")
+      .select("upload_limit")
+      .eq("discord_id", discordId)
+      .single();
+
+    if (userRoleError || !userRoleData) {
+      console.error("Error fetching user role from Supabase:", userRoleError);
+      return NextResponse.json({ error: "User role not found" }, { status: 403 });
+    }
+
+    const uploadLimit = userRoleData.upload_limit ?? 0;
+
+    // Проверяем количество загруженных артов в Supabase
+    const { count, error: countError } = await supabase
+      .from("artworks")
+      .select("*", { count: "exact" })
+      .eq("discord_id", discordId);
+
+    if (countError) {
+      console.error("Error fetching submitted artworks count:", countError);
+      return NextResponse.json({ error: "Failed to verify upload limit" }, { status: 500 });
+    }
+
+    const submittedCount = count ?? 0;
+
+    // Проверяем, не превышен ли лимит
+    if (submittedCount >= uploadLimit) {
+      console.warn(`User ${discordId} attempted to upload beyond limit: ${submittedCount}/${uploadLimit}`);
+      return NextResponse.json(
+        { error: `You have reached the maximum limit of ${uploadLimit} artworks for your role` },
+        { status: 403 }
+      );
+    }
+
     // Проверка размера файла
     const fileSizeMB = file.size / (1024 * 1024);
     if (fileSizeMB > 3) {
       return NextResponse.json({ error: "File size exceeds 3 MB limit. Try to compress it." }, { status: 400 });
-    }
-
-    const { count, error: countError } = await supabase
-      .from("artworks")
-      .select("*", { count: "exact", head: true })
-      .eq("username", discordUsername);
-
-    if (countError) {
-      console.error("Error counting artworks:", countError);
-      throw countError;
-    }
-
-    if ((count ?? 0) >= MAX_ARTWORKS) {
-      return NextResponse.json(
-        { error: `You have reached the maximum limit of ${MAX_ARTWORKS} artworks` },
-        { status: 400 }
-      );
     }
 
     const fileBuffer = Buffer.from(await file.arrayBuffer());
@@ -51,11 +91,12 @@ export async function POST(request: NextRequest) {
       .webp({ quality: 80 })
       .toBuffer();
 
-    const fileName = `${Date.now()}-${file.name.split(".")[0]}.webp`;
+    // Санируем имя файла
+    const sanitizedFileName = sanitizeFileName(`${Date.now()}-${file.name}`);
 
     const { error: uploadError } = await supabase.storage
       .from("artworks")
-      .upload(fileName, compressedImage, {
+      .upload(sanitizedFileName, compressedImage, {
         contentType: "image/webp",
       });
 
@@ -66,7 +107,7 @@ export async function POST(request: NextRequest) {
 
     const { data: publicUrlData } = supabase.storage
       .from("artworks")
-      .getPublicUrl(fileName);
+      .getPublicUrl(sanitizedFileName);
 
     const { data: artworkData, error: insertError } = await supabase
       .from("artworks")
@@ -75,6 +116,7 @@ export async function POST(request: NextRequest) {
         title,
         description,
         username: discordUsername,
+        discord_id: discordId,
         is_approved: false,
         is_hidden: false,
       })
@@ -88,7 +130,10 @@ export async function POST(request: NextRequest) {
 
     const newArtwork: Artwork = artworkData;
 
-    return NextResponse.json({ message: "Artwork uploaded successfully", artwork: newArtwork });
+    return NextResponse.json({
+      message: "Artwork uploaded successfully!",
+      artwork: newArtwork,
+    });
   } catch (error) {
     console.error("Error uploading artwork:", error);
     return NextResponse.json({ error: "Failed to upload artwork" }, { status: 500 });

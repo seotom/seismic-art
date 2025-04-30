@@ -6,13 +6,14 @@ import Link from "next/link";
 import Image from "next/image";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { SubmitArtModal } from "@/components/SubmitArtModal";
-import { FAQModal } from "@/components/FAQModal"; // Импортируем FAQModal
+import { FAQModal } from "@/components/FAQModal";
 import { Button } from "@/components/ui/button";
+import { FilePlus2, LogOut, Unplug  } from "lucide-react";
 import { useState, useEffect } from "react";
 
 export function Header() {
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isFAQModalOpen, setIsFAQModalOpen] = useState(false); // Состояние для FAQ модального окна
+  const [isFAQModalOpen, setIsFAQModalOpen] = useState(false);
   const [discordUsername, setDiscordUsername] = useState<string | null>(null);
   const [discordRoles, setDiscordRoles] = useState<string[]>([]);
   const [hasArtSubmissionRole, setHasArtSubmissionRole] = useState<boolean>(false);
@@ -68,9 +69,6 @@ export function Header() {
       document.cookie = `${name}=; ${pastDate}; secure; SameSite=Strict`;
     });
 
-    // Логируем оставшиеся куки для отладки
-    // console.log("Cookies after logout:", document.cookie);
-
     // Сбрасываем состояние
     document.cookie = "discord_username=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
     document.cookie = "discord_role=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
@@ -89,7 +87,6 @@ export function Header() {
     if (!hasArtSubmissionRole) {
       setShowRoleMessage(true);
       setTimeout(() => setShowRoleMessage(false), 5000);
-      setTimeout(() => setShowRoleMessage(false), 5000); // Скрываем сообщение через 3 секунды
     } else {
       setIsModalOpen(true);
     }
@@ -117,7 +114,6 @@ export function Header() {
               <Link href="/leaderboard" className="text-sm font-medium underline decoration-dotted hover:decoration-solid w-full md:w-auto text-center">
                 Leaderboard
               </Link>
-              {/* Добавляем ссылку FAQ */}
               <button
                 onClick={() => setIsFAQModalOpen(true)}
                 className="text-sm font-medium underline decoration-dotted hover:decoration-solid w-full md:w-auto text-center"
@@ -128,17 +124,25 @@ export function Header() {
                 <div className="flex flex-col md:flex-row items-center gap-2 w-full">
                   <Button
                     variant="default"
-                    className="bg-stone-700 px-5 text-white hover:bg-zinc-800 dark:bg-stone-700 dark:hover:bg-stone-800 shadow-md w-full md:w-auto"
+                    // className="bg-stone-700 px-5 text-white hover:bg-zinc-800 dark:bg-stone-700 dark:hover:bg-stone-800 shadow-md w-full md:w-auto"
+                    className="bg-teal-600 px-5 text-white hover:bg-teal-700 dark:bg-grtealeen-700 dark:hover:bg-teal-800 shadow-md w-full md:w-auto"
                     onClick={handleSubmitArtClick}
                   >
+                    <FilePlus2 className="w-4 h-4" />
                     Submit Art
                   </Button>
-                  <button
-                    className="text-sm font-medium underline decoration-dotted hover:decoration-solid w-full md:w-auto text-center md:ps-4"
-                    onClick={handleLogout}
-                  >
-                    Logout
-                  </button>
+                  <div className="flex flex-col md:flex-row items-center gap-2 w-full md:w-auto">
+                    <Button
+                      variant="outline"
+                      className="bg-red-800 text-white border-red-800 hover:bg-red-900 hover:border-red-900 w-full md:w-auto text-center md:ps-4"
+                      // className="text-sm font-medium underline decoration-dotted hover:decoration-solid w-full md:w-auto text-center md:ps-4"
+                      // className="bg-red-500 px-5 shadow-md text-white hover:bg-red-700 border-red-500 hover:border-transparent rounded"
+                      onClick={handleLogout}
+                    >
+                      <LogOut className="w-4 h-4" />
+                      Logout {discordUsername && `(${discordUsername})`}
+                    </Button>
+                  </div>
                 </div>
               ) : (
                 <Button
@@ -146,6 +150,7 @@ export function Header() {
                   onClick={handleLoginWithDiscord}
                   className="text-sm font-normal hover:bg-zinc-700 dark:border-stone-700 w-full md:w-auto"
                 >
+                  <Unplug  className="w-4 h-4" /> 
                   Login with Discord
                 </Button>
               )}
@@ -155,10 +160,9 @@ export function Header() {
         </div>
       </header>
 
-      {/* Информационное сообщение */}
       {showRoleMessage && (
         <div className="fixed top-4 left-1/2 transform -translate-x-1/2 bg-yellow-100 dark:bg-yellow-900 text-yellow-800 dark:text-yellow-200 px-4 py-2 rounded shadow-md z-50">
-          Only members with the Magnitude 4.0 role can submit art.
+          Only members with at least Magnitude 3.0 role can submit art.
         </div>
       )}
 

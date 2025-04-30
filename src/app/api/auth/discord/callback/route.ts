@@ -12,14 +12,51 @@ const supabase = createClient(
 
 const SEISMIC_GUILD_ID = "1358476236875235530"; // Server ID
 const MAGNITUDE_1_ROLE_ID = "1358476943934357596";
-const MAGNITUDE_4_ROLE_ID = "1358477346973159482"; // ID роли Magnitude 4.0
+const MAGNITUDE_2_ROLE_ID = "1364995760340467894"; // Magnitude 2.0
+const MAGNITUDE_3_ROLE_ID = "1366643421569355847"; // Magnitude 3.0
+const MAGNITUDE_4_ROLE_ID = "1358477346973159482"; // Magnitude 4.0
+const MAGNITUDE_5_ROLE_ID = "1366643519870992425"; // Magnitude 5.0
+const MAGNITUDE_6_ROLE_ID = "1366643566595805194"; // Magnitude 6.0
+const MAGNITUDE_7_ROLE_ID = "1366643617938276433"; // Magnitude 7.0
+const MAGNITUDE_8_ROLE_ID = "1366643675895173170"; // Magnitude 8.0
+const MAGNITUDE_9_ROLE_ID = "1366643780119433317"; // Magnitude 9.0
 const ADMIN_ROLE_ID = "1358479038695608472"; // ID роли Admin
 
 // Сопоставление ID ролей с их названиями
 const ROLE_MAP: { [key: string]: string } = {
   "1358476943934357596": "Magnitude 1.0",
+  "1364995760340467894": "Magnitude 2.0",
+  "1366643421569355847": "Magnitude 3.0",
   "1358477346973159482": "Magnitude 4.0",
+  "1366643519870992425": "Magnitude 5.0",
+  "1366643566595805194": "Magnitude 6.0",
+  "1366643617938276433": "Magnitude 7.0",
+  "1366643675895173170": "Magnitude 8.0",
+  "1366643780119433317": "Magnitude 9.0",
   "1358479038695608472": "Admin",
+};
+
+// Лимиты загрузки артов на основе роли
+const ART_UPLOAD_LIMITS: { [key: string]: number } = {
+  "Magnitude 3.0": 2,
+  "Magnitude 4.0": 4,
+  "Magnitude 5.0": 8,
+  "Magnitude 6.0": 10,
+  "Magnitude 7.0": 12,
+  "Magnitude 8.0": 14,
+  "Magnitude 9.0": 16,
+};
+
+// Лимиты голосования на основе роли (Magnitude 1.0 исключен)
+const VOTE_LIMITS: { [key: string]: number } = {
+  "Magnitude 2.0": 4,
+  "Magnitude 3.0": 8,
+  "Magnitude 4.0": 12,
+  "Magnitude 5.0": 16,
+  "Magnitude 6.0": 20,
+  "Magnitude 7.0": 24,
+  "Magnitude 8.0": 28,
+  "Magnitude 9.0": 32,
 };
 
 export async function GET(request: NextRequest) {
@@ -74,8 +111,11 @@ export async function GET(request: NextRequest) {
   // Получаем данные о пользователе на сервере Seismic
   let userRole = "Guest"; // Основная роль для отображения
   let userRoles: string[] = []; // Все роли пользователя
-  let hasArtSubmissionRole = false; // Флаг наличия роли Magnitude 4.0 или Admin
+  let hasArtSubmissionRole = false; // Флаг наличия роли Magnitude 3.0 или Admin
   let hasVotingRole = false; // Флаг для голосования
+  let uploadLimit = 0; // Лимит загрузки артов
+  let voteLimit = 0; // Лимит голосов
+  let submittedCount = 0; // Количество загруженных артов
 
   // Попытка получить роли через пользовательский токен
   try {
@@ -92,31 +132,63 @@ export async function GET(request: NextRequest) {
       const memberData = await guildMemberResponse.json();
       // console.log("Guild member data (user token):", memberData);
 
-      // Проверяем, есть ли роль Magnitude 4.0 или Admin
-      if (memberData.roles.includes(MAGNITUDE_4_ROLE_ID)) {
-        userRole = "Magnitude 4.0";
-        hasArtSubmissionRole = true;
-      } else if (memberData.roles.includes(ADMIN_ROLE_ID)) {
-        userRole = "Admin";
-        hasArtSubmissionRole = true;
-      }
-
-      // Проверяем роли для голосования (Magnitude 1.0 или выше)
-      if (
-        memberData.roles.includes(MAGNITUDE_1_ROLE_ID) ||
-        memberData.roles.includes(MAGNITUDE_4_ROLE_ID) ||
-        memberData.roles.includes(ADMIN_ROLE_ID)
-      ) {
-        hasVotingRole = true;
-      }
-
       // Получаем все роли пользователя и преобразуем их в названия
       userRoles = memberData.roles
         .map((roleId: string) => ROLE_MAP[roleId] || roleId)
         .filter((role: string) => Object.values(ROLE_MAP).includes(role));
+
+      // Определяем основную роль и лимиты
+      if (memberData.roles.includes(ADMIN_ROLE_ID)) {
+        userRole = "Admin";
+        hasArtSubmissionRole = true;
+        hasVotingRole = true;
+        uploadLimit = Infinity; // Админы могут загружать сколько угодно
+        voteLimit = Infinity; // Админы могут голосовать сколько угодно
+      } else {
+        // Ищем самую "высокую" роль Magnitude
+        const magnitudeRoles = userRoles.filter((role) => role.startsWith("Magnitude"));
+        if (magnitudeRoles.length > 0) {
+          // Сортируем роли по числу (Magnitude 9.0 > Magnitude 8.0 и т.д.)
+          magnitudeRoles.sort((a, b) => {
+            const aNum = parseFloat(a.split(" ")[1]);
+            const bNum = parseFloat(b.split(" ")[1]);
+            return bNum - aNum;
+          });
+          userRole = magnitudeRoles[0]; // Берём самую высокую роль
+        }
+
+        // Проверяем роли для возможности загрузки артов
+        if (
+          memberData.roles.includes(MAGNITUDE_3_ROLE_ID) ||
+          memberData.roles.includes(MAGNITUDE_4_ROLE_ID) ||
+          memberData.roles.includes(MAGNITUDE_5_ROLE_ID) ||
+          memberData.roles.includes(MAGNITUDE_6_ROLE_ID) ||
+          memberData.roles.includes(MAGNITUDE_7_ROLE_ID) ||
+          memberData.roles.includes(MAGNITUDE_8_ROLE_ID) ||
+          memberData.roles.includes(MAGNITUDE_9_ROLE_ID)
+        ) {
+          hasArtSubmissionRole = true;
+          // console.log(`Setting uploadLimit for role ${userRole}`);
+          uploadLimit = ART_UPLOAD_LIMITS[userRole] || 0;
+        }
+
+        // Проверяем роли для голосования (Magnitude 2.0 и выше)
+        if (
+          memberData.roles.includes(MAGNITUDE_2_ROLE_ID) ||
+          memberData.roles.includes(MAGNITUDE_3_ROLE_ID) ||
+          memberData.roles.includes(MAGNITUDE_4_ROLE_ID) ||
+          memberData.roles.includes(MAGNITUDE_5_ROLE_ID) ||
+          memberData.roles.includes(MAGNITUDE_6_ROLE_ID) ||
+          memberData.roles.includes(MAGNITUDE_7_ROLE_ID) ||
+          memberData.roles.includes(MAGNITUDE_8_ROLE_ID) ||
+          memberData.roles.includes(MAGNITUDE_9_ROLE_ID)
+        ) {
+          hasVotingRole = true;
+          voteLimit = VOTE_LIMITS[userRole] || 0;
+        }
+      }
     } else {
-      // console.log("User is not a member of the Seismic server or an error occurred.");
-      console.log("User is not a member of the Seismic server or an error occurred.");
+      // console.log("User is not a member of the Seismic server or an error occurred:", await guildMemberResponse.json());
     }
   } catch (error) {
     console.error("Error fetching guild member data (user token):", error);
@@ -139,26 +211,60 @@ export async function GET(request: NextRequest) {
         const botMemberData = await botGuildMemberResponse.json();
         // console.log("Guild member data (bot token):", botMemberData);
 
-        // Проверяем роли заново
-        if (botMemberData.roles.includes(MAGNITUDE_4_ROLE_ID)) {
-          userRole = "Magnitude 4.0";
-          hasArtSubmissionRole = true;
-        } else if (botMemberData.roles.includes(ADMIN_ROLE_ID)) {
-          userRole = "Admin";
-          hasArtSubmissionRole = true;
-        }
-
-        if (
-          botMemberData.roles.includes(MAGNITUDE_1_ROLE_ID) ||
-          botMemberData.roles.includes(MAGNITUDE_4_ROLE_ID) ||
-          botMemberData.roles.includes(ADMIN_ROLE_ID)
-        ) {
-          hasVotingRole = true;
-        }
-
+        // Получаем все роли пользователя и преобразуем их в названия
         userRoles = botMemberData.roles
           .map((roleId: string) => ROLE_MAP[roleId] || roleId)
           .filter((role: string) => Object.values(ROLE_MAP).includes(role));
+
+        // Определяем основную роль и лимиты
+        if (botMemberData.roles.includes(ADMIN_ROLE_ID)) {
+          userRole = "Admin";
+          hasArtSubmissionRole = true;
+          hasVotingRole = true;
+          uploadLimit = Infinity;
+          voteLimit = Infinity;
+        } else {
+          // Ищем самую "высокую" роль Magnitude
+          const magnitudeRoles = userRoles.filter((role) => role.startsWith("Magnitude"));
+          if (magnitudeRoles.length > 0) {
+            magnitudeRoles.sort((a, b) => {
+              const aNum = parseFloat(a.split(" ")[1]);
+              const bNum = parseFloat(b.split(" ")[1]);
+              return bNum - aNum;
+            });
+            userRole = magnitudeRoles[0];
+          }
+
+          // Проверяем роли для возможности загрузки артов
+          if (
+            botMemberData.roles.includes(MAGNITUDE_3_ROLE_ID) ||
+            botMemberData.roles.includes(MAGNITUDE_4_ROLE_ID) ||
+            botMemberData.roles.includes(MAGNITUDE_5_ROLE_ID) ||
+            botMemberData.roles.includes(MAGNITUDE_6_ROLE_ID) ||
+            botMemberData.roles.includes(MAGNITUDE_7_ROLE_ID) ||
+            botMemberData.roles.includes(MAGNITUDE_8_ROLE_ID) ||
+            botMemberData.roles.includes(MAGNITUDE_9_ROLE_ID)
+          ) {
+            hasArtSubmissionRole = true;
+            // console.log(`Setting uploadLimit for role ${userRole}`);
+            uploadLimit = ART_UPLOAD_LIMITS[userRole] || 0;
+          }
+
+          // Проверяем роли для голосования (Magnitude 2.0 и выше)
+          if (
+            botMemberData.roles.includes(MAGNITUDE_2_ROLE_ID) ||
+            botMemberData.roles.includes(MAGNITUDE_3_ROLE_ID) ||
+            botMemberData.roles.includes(MAGNITUDE_4_ROLE_ID) ||
+            botMemberData.roles.includes(MAGNITUDE_5_ROLE_ID) ||
+            botMemberData.roles.includes(MAGNITUDE_6_ROLE_ID) ||
+            botMemberData.roles.includes(MAGNITUDE_7_ROLE_ID) ||
+            botMemberData.roles.includes(MAGNITUDE_8_ROLE_ID) ||
+            botMemberData.roles.includes(MAGNITUDE_9_ROLE_ID)
+          ) {
+            hasVotingRole = true;
+            voteLimit = VOTE_LIMITS[userRole] || 0;
+          }
+        }
       } else {
         // console.log("Failed to fetch guild member data with bot token:", await botGuildMemberResponse.json());
       }
@@ -167,11 +273,57 @@ export async function GET(request: NextRequest) {
     }
   }
 
+  // Сохраняем или обновляем данные пользователя в таблице user_roles
+  try {
+    const { error: upsertError } = await supabase
+      .from("user_roles")
+      .upsert(
+        {
+          discord_id: discordId,
+          role_name: userRole,
+          upload_limit: userRole === "Admin" ? 999 : (ART_UPLOAD_LIMITS[userRole] || 0),
+          vote_limit: userRole === "Admin" ? 999 : (VOTE_LIMITS[userRole] || 0),
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "discord_id" }
+      );
+
+    if (upsertError) {
+      console.error("Error upserting user role in Supabase:", upsertError);
+      return NextResponse.json({ error: "Failed to save user role" }, { status: 500 });
+    }
+  } catch (error) {
+    console.error("Error saving user role to Supabase:", error);
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+  }
+
+  // Получаем количество загруженных артов из Supabase
+  if (discordId && uploadLimit > 0) {
+    try {
+      const { count, error } = await supabase
+        .from("artworks")
+        .select("*", { count: "exact" })
+        .eq("discord_id", discordId);
+
+      if (error) {
+        console.error("Error fetching submitted artworks count:", error);
+      } else {
+        submittedCount = count || 0;
+        // console.log(`User ${discordId} has submitted ${submittedCount} artworks (limit: ${uploadLimit})`);
+      }
+    } catch (err) {
+      console.error("Error fetching submitted artworks:", err);
+    }
+  }
+
   // Логируем итоговые данные
   // console.log("Final user roles:", userRoles);
   // console.log("User role:", userRole);
   // console.log("Has voting role:", hasVotingRole);
   // console.log("Has art submission role:", hasArtSubmissionRole);
+  // console.log("Upload limit:", uploadLimit);
+  // console.log("Vote limit:", voteLimit);
+  // console.log("Submitted count:", submittedCount);
 
   const cookieStore = await cookies();
   cookieStore.set("discord_access_token", accessToken, { path: "/", maxAge: expiresIn, secure: true, httpOnly: false });
@@ -182,6 +334,9 @@ export async function GET(request: NextRequest) {
   cookieStore.set("discord_roles", JSON.stringify(userRoles), { path: "/", maxAge: expiresIn, secure: true });
   cookieStore.set("has_art_submission_role", hasArtSubmissionRole.toString(), { path: "/", maxAge: expiresIn, secure: true });
   cookieStore.set("has_voting_role", hasVotingRole.toString(), { path: "/", maxAge: expiresIn, secure: true });
+  cookieStore.set("upload_limit", String(uploadLimit ?? 0), { path: "/", maxAge: expiresIn, secure: true });
+  cookieStore.set("vote_limit", String(voteLimit ?? 0), { path: "/", maxAge: expiresIn, secure: true });
+  cookieStore.set("submitted_count", String(submittedCount ?? 0), { path: "/", maxAge: expiresIn, secure: true });
 
   // Редирект в зависимости от state
   if (state === "admin") {

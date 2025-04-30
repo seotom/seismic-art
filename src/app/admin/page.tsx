@@ -98,8 +98,8 @@ export default async function AdminPage({
     <div className="min-h-screen bg-zinc-100 dark:bg-zinc-900 relative">
       <LoadingOverlay isLoading={false} />
       <header className="py-6 mb-8">
-        <div className="container mx-auto px-4 flex justify-between items-center">
-          <Link href="/" className="flex items-center gap-2">
+        <div className="container mx-auto px-4 flex flex-col md:flex-row justify-between items-center">
+          <Link href="/" className="flex items-center gap-2 mb-4 md:mb-0">
             <div className="relative w-8 h-8">
               <Image
                 src="/favicon.svg"
@@ -111,7 +111,7 @@ export default async function AdminPage({
             </div>
             <span className="text-xl font-semibold">Seismic Art Area</span>
           </Link>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-col md:flex-row items-center gap-4 w-full md:w-auto">
             <ClientLogoutForm />
             <ThemeToggle />
           </div>
@@ -119,9 +119,12 @@ export default async function AdminPage({
       </header>
 
       <div className="container mx-auto px-4">
-        <h1 className="text-3xl font-bold mb-8 text-center">
-          Admin Review Panel ({filter.charAt(0).toUpperCase() + filter.slice(1)})
+        <h1 className="text-3xl font-bold mb-4 text-center">
+          Admin Review Dashboard ({filter.charAt(0).toUpperCase() + filter.slice(1)})
         </h1>
+        <p className="text-base text-center text-zinc-700 dark:text-zinc-300 mb-8">
+          Be very careful when moderating arts from members!
+        </p>
         <AdminSearch initialSearchTerm={searchTerm} statusCounts={statusCounts} />
         <AdminArtworksGrid
           initialArtworks={mappedArtworks}

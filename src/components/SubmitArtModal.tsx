@@ -7,7 +7,12 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { X } from "lucide-react";
 import { useState, useEffect } from "react";
-import { MAX_ARTWORKS } from "@/lib/constants";
+import { createClient } from "@supabase/supabase-js";
+
+const supabase = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+);
 
 interface SubmitArtModalProps {
   isOpen: boolean;
@@ -19,11 +24,14 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
   const [artName, setArtName] = useState("");
   const [description, setDescription] = useState("");
   const [discordUsername, setDiscordUsername] = useState<string | null>(null);
+  const [discordId, setDiscordId] = useState<string | null>(null);
   const [hasArtSubmissionRole, setHasArtSubmissionRole] = useState<boolean>(false);
+  const [uploadLimit, setUploadLimit] = useState<number>(0);
+  const [submittedCount, setSubmittedCount] = useState<number>(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [submittedCount, setSubmittedCount] = useState<number>(0);
+  const [isLoading, setIsLoading] = useState<boolean>(true); // Новое состояние для загрузки
 
   const SEISMIC_SERVER_INVITE = "https://discord.gg/your-seismic-server"; // Замени на реальную ссылку
 
@@ -35,6 +43,14 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
     return cookieDiscordUsername ? decodeURIComponent(cookieDiscordUsername) : null;
   };
 
+  const getDiscordIdFromCookies = () => {
+    const cookieDiscordId = document.cookie
+      .split("; ")
+      .find((row) => row.startsWith("discord_id="))
+      ?.split("=")[1];
+    return cookieDiscordId || null;
+  };
+
   const getHasArtSubmissionRoleFromCookies = () => {
     const cookieHasArtSubmissionRole = document.cookie
       .split("; ")
@@ -43,29 +59,117 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
     return cookieHasArtSubmissionRole === "true";
   };
 
+  const getUploadLimitFromCookies = () => {
+    const cookieUploadLimit = document.cookie
+      .split("; ")
+      .find((row) => row.startsWith("upload_limit="))
+      ?.split("=")[1];
+    const parsedLimit = parseInt(cookieUploadLimit || "0", 10);
+    return isNaN(parsedLimit) ? 0 : parsedLimit;
+  };
+
+  const getSubmittedCountFromCookies = () => {
+    const cookieSubmittedCount = document.cookie
+      .split("; ")
+      .find((row) => row.startsWith("submitted_count="))
+      ?.split("=")[1];
+    const parsedCount = parseInt(cookieSubmittedCount || "0", 10);
+    return isNaN(parsedCount) ? 0 : parsedCount;
+  };
+
+  const updateSubmittedCount = async () => {
+    try {
+      const response = await fetch("/api/update-submitted-count", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
+
+      const contentType = response.headers.get("content-type");
+      if (!contentType || !contentType.includes("application/json")) {
+        throw new Error("Server response is not JSON");
+      }
+
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result.error || "Failed to update submitted count");
+      }
+
+      const newSubmittedCount = result.submittedCount ?? 0;
+      const newUploadLimit = result.upload_limit ?? 0;
+
+      setSubmittedCount(newSubmittedCount);
+      setUploadLimit(newUploadLimit);
+      // Обновляем cookies на клиентской стороне для согласованности
+      document.cookie = `submitted_count=${newSubmittedCount}; path=/; maxAge=${60 * 60 * 24 * 7}; secure; sameSite=strict`;
+      document.cookie = `upload_limit=${newUploadLimit}; path=/; maxAge=${60 * 60 * 24 * 7}; secure; sameSite=strict`;
+      return newSubmittedCount;
+    } catch (error) {
+      console.error("Error updating submitted count:", error);
+      setError(error instanceof Error ? error.message : "Failed to update submitted count");
+      return null;
+    }
+  };
+
+  // Первый useEffect: инициализация состояния и синхронизация
   useEffect(() => {
     if (isOpen) {
-      const username = getDiscordUsernameFromCookies();
-      const hasRole = getHasArtSubmissionRoleFromCookies();
-      setDiscordUsername(username);
-      setHasArtSubmissionRole(hasRole);
-      if (username) {
-        checkLimit(username);
-      }
+      const initializeModal = async () => {
+        setIsLoading(true); // Устанавливаем состояние загрузки
+
+        const username = getDiscordUsernameFromCookies();
+        const discordId = getDiscordIdFromCookies();
+        const hasRole = getHasArtSubmissionRoleFromCookies();
+
+        setDiscordUsername(username);
+        setDiscordId(discordId);
+        setHasArtSubmissionRole(hasRole);
+
+        // Синхронизируем submittedCount и upload_limit с Supabase до рендера
+        if (discordId) {
+          const newSubmittedCount = await updateSubmittedCount();
+          if (newSubmittedCount === null) {
+            // Если синхронизация не удалась, устанавливаем значения по умолчанию
+            setSubmittedCount(0);
+            setUploadLimit(0);
+          }
+        } else {
+          setSubmittedCount(0);
+          setUploadLimit(0);
+        }
+
+        // Устанавливаем ошибку только для отсутствия роли, если пользователь авторизован
+        if (username && !hasRole) {
+          setError(
+            "You need the 'Magnitude 3.0' or higher role to submit art. Join the Seismic server and react to the message in #welcome to get the role."
+          );
+        } else {
+          setError(null);
+        }
+
+        setIsLoading(false); // Завершаем загрузку
+      };
+
+      initializeModal();
     }
   }, [isOpen]);
 
+  // Второй useEffect: сброс состояния при закрытии модального окна
   useEffect(() => {
     if (!isOpen) {
       setFile(null);
       setArtName("");
       setDescription("");
       setDiscordUsername(null);
+      setDiscordId(null);
       setHasArtSubmissionRole(false);
+      setUploadLimit(0);
+      setSubmittedCount(0);
       setIsSubmitting(false);
       setIsSubmitted(false);
       setError(null);
-      setSubmittedCount(0);
+      setIsLoading(true); // Сбрасываем состояние загрузки
     }
   }, [isOpen]);
 
@@ -73,40 +177,23 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
     window.location.href = "/api/auth/discord";
   };
 
-  const checkLimit = async (username: string) => {
-    try {
-      const response = await fetch(
-        `/api/check-artwork-limit?discord_username=${encodeURIComponent(username)}`
-      );
-      const result = await response.json();
-      if (!response.ok) {
-        setError(result.error || "Failed to check artwork limit");
-      } else {
-        setSubmittedCount(result.count);
-        if (result.limitReached) {
-          setError(`You have reached the maximum limit of ${MAX_ARTWORKS} artworks`);
-        } else {
-          setError(null);
-        }
-      }
-    } catch (err) {
-      console.error("Error checking limit:", err);
-      setError("Failed to check artwork limit");
-    }
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!file || !artName || !description || !discordUsername) {
+    if (!file || !artName || !description || !discordUsername || !discordId) {
       setError("Please log in with Discord and fill all fields");
       return;
     }
 
-    // Проверка наличия роли Magnitude 4.0 или Admin
+    // Проверка наличия роли Magnitude 3.0 или выше
     if (!hasArtSubmissionRole) {
       setError(
-        "You need the 'Magnitude 4.0' or 'Admin' role to submit art. Join the Seismic server and react to the message in #welcome to get the role."
+        "You need the 'Magnitude 3.0' or higher role to submit art. Join the Seismic server and react to the message in #welcome to get the role."
       );
+      return;
+    }
+
+    // Проверка лимита загрузки
+    if (submittedCount >= uploadLimit) {
       return;
     }
 
@@ -140,13 +227,24 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
         throw new Error(result.error || "Failed to upload artwork");
       }
 
+      // Обновляем submitted_count и upload_limit
+      const newSubmittedCount = await updateSubmittedCount();
+      if (newSubmittedCount !== null) {
+        // Проверяем, достигнут ли лимит после загрузки
+        if (newSubmittedCount >= uploadLimit) {
+          // Не устанавливаем error, так как лимит обрабатывается в блоке "Limit Reached"
+        }
+      }
+
       setIsSubmitted(true);
       setFile(null);
       setArtName("");
       setDescription("");
-      setSubmittedCount((prev) => prev + 1);
       setError(null);
-      setTimeout(() => onClose(), 5000);
+      setTimeout(() => {
+        setIsSubmitted(false);
+        onClose();
+      }, 3000); // Закрываем модалку через 3 секунды
     } catch (error) {
       console.error("Error submitting artwork:", error);
       setError(error instanceof Error ? error.message : "Failed to submit artwork");
@@ -156,8 +254,11 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
   };
 
   const isFormValid = file && artName && description && discordUsername && !isSubmitting;
+  const remainingUploads = uploadLimit - submittedCount;
 
   if (!isOpen) return null;
+
+  const isLimitReached = submittedCount >= uploadLimit;
 
   return (
     <div
@@ -172,10 +273,14 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
         }`}
         style={{ transform: isOpen ? "translateY(0)" : "translateY(-2.5rem)", opacity: isOpen ? 1 : 0 }}
       >
-        {isSubmitted ? (
+        {isLoading ? (
+          <div className="text-center p-4">
+            <p className="text-sm text-zinc-600 dark:text-zinc-400">Loading...</p>
+          </div>
+        ) : isSubmitted ? (
           <div className="text-center p-4 bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200 rounded">
             <h2 className="text-xl font-semibold mb-2">Success!</h2>
-            <p className="text-sm">Artwork submitted successfully! It will appear after review.</p>
+            <p className="text-sm">Artwork submitted successfully! It will be reviewed soon.</p>
           </div>
         ) : !discordUsername ? (
           <div className="space-y-4">
@@ -207,89 +312,102 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
                 <li className="mb-1">2. File size max. <u>3 Mb</u></li>
                 <li className="mb-1">3. All submitted work will be checked <u>manually</u></li>
                 <li className="mb-1">
-                  4. Maximum <u>{MAX_ARTWORKS} artworks</u> per user (you submitted {submittedCount})
+                  4. You can submit up to <u>{remainingUploads}</u> more artworks ({submittedCount} submitted out of {uploadLimit} for your role)
                 </li>
               </ul>
             </p>
             {error && <p className="text-red-600 dark:text-red-400 mb-4">{error}</p>}
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label
-                  htmlFor="file"
-                  className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1"
-                >
-                  Upload your art
-                </label>
-                <Input
-                  id="file"
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => setFile(e.target.files?.[0] || null)}
-                  className="w-full border border-zinc-300 dark:border-zinc-600"
-                  disabled={isSubmitting}
-                  value={file ? undefined : ""}
-                />
-              </div>
-              <div>
-                <label
-                  htmlFor="artName"
-                  className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1"
-                >
-                  Art name
-                </label>
-                <Input
-                  id="artName"
-                  type="text"
-                  value={artName}
-                  onChange={(e) => setArtName(e.target.value)}
-                  placeholder="Enter art name"
-                  className="w-full border border-zinc-300 dark:border-zinc-600"
-                  disabled={isSubmitting}
-                />
-              </div>
-              <div>
-                <label
-                  htmlFor="description"
-                  className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1"
-                >
-                  Short Art Description
-                </label>
-                <Textarea
-                  id="description"
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Describe your art briefly"
-                  className="w-full border border-zinc-300 dark:border-zinc-600"
-                  disabled={isSubmitting}
-                />
-              </div>
-              <div>
-                <label
-                  htmlFor="discordUsername"
-                  className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1"
-                >
-                </label>
-                <Input
-                  id="discordUsername"
-                  type="text"
-                  value={discordUsername}
-                  disabled
-                  className="w-full border border-zinc-300 dark:border-zinc-600"
-                />
-              </div>
-              <div className="flex justify-end space-x-2">
-                <Button variant="outline" onClick={onClose} disabled={isSubmitting}>
-                  Cancel
-                </Button>
-                <Button
-                  type="submit"
-                  className="bg-blue-600 text-white hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600"
-                  disabled={!isFormValid}
-                >
-                  {isSubmitting ? "Submitting..." : "Submit"}
+            {isLimitReached ? (
+              <div className="text-center p-4 bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 rounded">
+                <h3 className="text-lg font-semibold mb-2">Limit Reached</h3>
+                <p className="text-sm">
+                  You have reached the maximum limit of {uploadLimit} artworks for your role.
+                </p>
+                <Button variant="outline" onClick={onClose} className="mt-4">
+                  Close
                 </Button>
               </div>
-            </form>
+            ) : (
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div>
+                  <label
+                    htmlFor="file"
+                    className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1"
+                  >
+                    Upload your art
+                  </label>
+                  <Input
+                    id="file"
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => setFile(e.target.files?.[0] || null)}
+                    className="w-full border border-zinc-300 dark:border-zinc-600"
+                    disabled={isSubmitting}
+                    value={file ? undefined : ""}
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="artName"
+                    className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1"
+                  >
+                    Art name
+                  </label>
+                  <Input
+                    id="artName"
+                    type="text"
+                    value={artName}
+                    onChange={(e) => setArtName(e.target.value)}
+                    placeholder="Enter art name"
+                    className="w-full border border-zinc-300 dark:border-zinc-600"
+                    disabled={isSubmitting}
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="description"
+                    className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1"
+                  >
+                    Short Art Description
+                  </label>
+                  <Textarea
+                    id="description"
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    placeholder="Describe your art briefly"
+                    className="w-full border border-zinc-300 dark:border-zinc-600"
+                    disabled={isSubmitting}
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="discordUsername"
+                    className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1"
+                  >
+                    Discord Username
+                  </label>
+                  <Input
+                    id="discordUsername"
+                    type="text"
+                    value={discordUsername}
+                    disabled
+                    className="w-full border border-zinc-300 dark:border-zinc-600"
+                  />
+                </div>
+                <div className="flex justify-end space-x-2">
+                  <Button variant="outline" onClick={onClose} disabled={isSubmitting}>
+                    Cancel
+                  </Button>
+                  <Button
+                    type="submit"
+                    className="bg-blue-600 text-white hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600"
+                    disabled={!isFormValid}
+                  >
+                    {isSubmitting ? "Submitting..." : "Submit"}
+                  </Button>
+                </div>
+              </form>
+            )}
           </>
         )}
       </div>
