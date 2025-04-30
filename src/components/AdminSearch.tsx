@@ -72,7 +72,7 @@ export function AdminSearch({ initialSearchTerm, statusCounts }: AdminSearchProp
               className={cn(
                 "px-4 py-2 rounded-md text-sm font-medium flex items-center justify-between md:justify-center gap-2 w-full md:w-auto",
                 selectedFilter === option.value
-                  ? "bg-blue-600 text-white"
+                  ? "bg-indigo-600 text-white"
                   : "bg-zinc-200 text-zinc-700 hover:bg-zinc-300 dark:bg-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-600",
                 isPending && "opacity-50 cursor-not-allowed"
               )}
@@ -83,7 +83,7 @@ export function AdminSearch({ initialSearchTerm, statusCounts }: AdminSearchProp
                 className={cn(
                   "h-5 w-5 flex items-center justify-center rounded-full text-xs",
                   selectedFilter === option.value
-                    ? "bg-white text-blue-600"
+                    ? "bg-white text-indigo-600"
                     : "bg-zinc-300 text-zinc-700 dark:bg-zinc-600 dark:text-zinc-300"
                 )}
               >

@@ -2,6 +2,7 @@
 
 "use client";
 
+import { EyeOff, Eye, Trash2, ShieldCheck  } from "lucide-react";
 import { useState, useTransition, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -211,13 +212,14 @@ export function AdminArtworksGrid({
   return (
     <>
       {selectedIds.length > 0 && (
-        <div className="mb-6 flex flex-col md:flex-row gap-2 justify-center top-0 z-10 bg-zinc-100 dark:bg-zinc-900 py-4 px-4">
+        <div className="mb-6 flex flex-col md:flex-row gap-2 justify-center top-0 z-10 bg-zinc-100 dark:bg-zinc-900 pb-4 px-4">
           {canApprove && (
             <Button
               onClick={handleGroupApprove}
               disabled={isPending}
-              className="w-full md:w-auto bg-blue-600 text-white hover:bg-blue-700"
+              className="w-full md:w-auto bg-indigo-600 text-white hover:bg-indigo-700"
             >
+              <ShieldCheck className="w-4 h-4" />
               Approve Selected ({selectedIds.length})
             </Button>
           )}
@@ -225,8 +227,9 @@ export function AdminArtworksGrid({
             <Button
               onClick={handleGroupHide}
               disabled={isPending}
-              className="w-full md:w-auto bg-yellow-600 text-white hover:bg-yellow-700"
+              className="w-full md:w-auto bg-amber-700 text-white hover:bg-amber-800"
             >
+              <EyeOff className="w-4 h-4" />
               Hide Selected ({selectedIds.length})
             </Button>
           )}
@@ -234,18 +237,20 @@ export function AdminArtworksGrid({
             <Button
               onClick={handleGroupUnhide}
               disabled={isPending}
-              className="w-full md:w-auto bg-green-600 text-white hover:bg-green-700"
+              className="w-full md:w-auto bg-teal-600 text-white hover:bg-teal-700"
             >
-              Unhide Selected ({selectedIds.length})
+              <Eye className="w-4 h-4" />
+              Show Selected ({selectedIds.length})
             </Button>
           )}
           {canDelete && (
             <Button
               onClick={handleGroupDelete}
               disabled={isPending}
-              variant="destructive"
-              className="w-full md:w-auto"
+              variant="outline"
+              className="bg-red-800 text-white border-red-800 hover:bg-red-900 hover:border-red-900 w-full md:w-auto"
             >
+              <Trash2 className="w-4 h-4" />
               Delete Selected ({selectedIds.length})
             </Button>
           )}
@@ -315,31 +320,34 @@ export function AdminArtworksGrid({
                     {!artwork.isApproved && (
                       <Button
                         size="sm"
-                        className="bg-blue-600 text-white hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600"
+                        className="bg-indigo-600 text-white hover:bg-indigo-700"
                         onClick={() => handleApprove(artwork.id)}
                         disabled={isPending}
                       >
+                        <ShieldCheck className="w-4 h-4" />
                         Approve
                       </Button>
                     )}
                     {artwork.isApproved && !artwork.isHidden && (
                       <Button
                         size="sm"
-                        className="bg-yellow-600 text-white hover:bg-yellow-700 dark:bg-yellow-500 dark:hover:bg-yellow-600"
+                        className="bg-amber-700 text-white hover:bg-amber-800"
                         onClick={() => handleHide(artwork.id)}
                         disabled={isPending}
                       >
+                        <EyeOff className="w-4 h-4" />
                         Hide
                       </Button>
                     )}
                     {artwork.isHidden && (
                       <Button
                         size="sm"
-                        className="bg-green-600 text-white hover:bg-green-700 dark:bg-green-500 dark:hover:bg-green-600"
+                        className="bg-teal-600 text-white hover:bg-teal-700"
                         onClick={() => handleUnhide(artwork.id)}
                         disabled={isPending}
                       >
-                        Unhide
+                        <Eye className="w-4 h-4" />
+                        Show
                       </Button>
                     )}
                     <Button
@@ -348,6 +356,7 @@ export function AdminArtworksGrid({
                       onClick={() => handleDelete(artwork.id)}
                       disabled={isPending}
                     >
+                      <Trash2 className="w-4 h-4" /> 
                       Delete
                     </Button>
                   </div>

@@ -2,18 +2,30 @@
 
 "use client";
 
+import { Button } from "@/components/ui/button";
+import { LogOut, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import Link from "next/link";
 
 export default function ClientLogoutForm() {
   const router = useRouter();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [isClearing, setIsClearing] = useState(false);
+  const [discordUsername, setDiscordUsername] = useState<string | null>(null);
+
+  useEffect(() => {
+    const cookieDiscordUsername = document.cookie
+      .split("; ")
+      .find((row) => row.startsWith("discord_username="))
+      ?.split("=")[1];
+    setDiscordUsername(cookieDiscordUsername ? decodeURIComponent(cookieDiscordUsername) : null);
+  }, []);
 
   const handleLogoutClick = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoggingOut(true);
     try {
-      // Вызываем серверный эндпоинт для очистки cookies
       const response = await fetch("/api/auth/logout", { method: "POST" });
       if (!response.ok) {
         throw new Error("Logout failed");
@@ -25,17 +37,60 @@ export default function ClientLogoutForm() {
     }
   };
 
+  const handleClearLeaderboard = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!confirm("Are you sure you want to clear the leaderboard? This will remove all votes.")) {
+      return;
+    }
+    setIsClearing(true);
+    try {
+      const response = await fetch("/api/clear-leaderboard", { method: "POST" });
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "Failed to clear leaderboard");
+      }
+
+      setIsClearing(false); // Сбрасываем состояние перед обновлением страницы
+      router.refresh();
+    } catch (error) {
+      console.error("Error clearing leaderboard:", error);
+      alert(error instanceof Error ? error.message : "Failed to clear leaderboard");
+      setIsClearing(false);
+    }
+  };
+
   return (
-    <form onSubmit={handleLogoutClick}>
-      <button
-        type="submit"
-        className={`px-6 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 ${
-          isLoggingOut ? "opacity-50 cursor-not-allowed" : ""
-        }`}
-        disabled={isLoggingOut}
-      >
-        {isLoggingOut ? "Logging out..." : "Logout"}
-      </button>
-    </form>
+    <nav className="w-full md:w-auto flex flex-col md:flex-row items-center gap-6">
+      <Link href="/leaderboard" className="text-sm font-medium underline decoration-dotted hover:decoration-solid w-full md:w-auto text-center">
+        Leaderboard
+      </Link>
+      <div className="flex flex-col md:flex-row items-center gap-2 w-full">
+        {/* <form onSubmit={handleClearLeaderboard}> */}
+          <Button
+            variant="outline"
+            type="submit"
+            className={`bg-amber-700 text-white border-amber-700 hover:bg-amber-800 hover:border-amber-800 w-full md:w-auto text-center md:ps-4 ${isClearing ? "opacity-50 cursor-not-allowed" : ""}`}
+            disabled={isClearing}
+            onClick={handleClearLeaderboard}
+          >
+            <Trash2 className="w-4 h-4" />
+            {isClearing ? "Clearing..." : "Clear Leaderboard"}
+          </Button>
+        {/* </form> */}
+        {/* <form onSubmit={handleLogoutClick}> */}
+          <Button
+            variant="outline"
+            type="submit"
+            className={`bg-red-800 text-white border-red-800 hover:bg-red-900 hover:border-red-900 w-full md:w-auto text-center md:ps-4 ${isLoggingOut ? "opacity-50 cursor-not-allowed" : ""}`}
+            disabled={isLoggingOut}
+            onClick={handleLogoutClick}
+          >
+            <LogOut className="w-4 h-4" />
+            {isLoggingOut ? "Logging out..." : discordUsername ? `Logout (${discordUsername})` : "Logout"}
+          </Button>
+        {/* </form> */}
+      </div>
+    </nav>
   );
 }

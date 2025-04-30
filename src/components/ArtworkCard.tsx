@@ -2,12 +2,12 @@
 
 "use client";
 
+import { useEffect, useState } from "react";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import Image from "next/image";
-import { ExternalLink, ArrowUp, HelpCircle } from "lucide-react";
+import { ExternalLink, ArrowUp, ArrowDown, HelpCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip";
-import { useState, useEffect } from "react";
 
 interface ArtworkCardProps {
   id: number;
@@ -24,7 +24,10 @@ export function ArtworkCard({ id, title, description, image, username }: Artwork
   const [hasVotingRole, setHasVotingRole] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [isVoting, setIsVoting] = useState(false);
+  const [isVoting, setIsVoting] = useState(false); // Для голосования
+  const [isUnvoting, setIsUnvoting] = useState(false); // Для отмены голоса
+  const [voteLimit, setVoteLimit] = useState<number>(0);
+  const [currentVotes, setCurrentVotes] = useState<number>(0);
 
   const fetchVotes = async () => {
     try {
@@ -42,26 +45,50 @@ export function ArtworkCard({ id, title, description, image, username }: Artwork
     }
   };
 
+  const updateVoteCount = async () => {
+    try {
+      const response = await fetch("/api/update-vote-count", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "Failed to update vote count");
+      }
+
+      setCurrentVotes(result.voteCount ?? 0);
+      setVoteLimit(result.vote_limit ?? 0);
+      return result.voteCount;
+    } catch (error) {
+      console.error("Error updating vote count:", error);
+      setCurrentVotes(0);
+      setVoteLimit(0);
+      return null;
+    }
+  };
+
   const checkAuthStatus = async () => {
     const cookies = document.cookie;
-    // console.log(`ArtworkCard (id: ${id}) cookies:`, cookies);
 
     const discordId = cookies
       .split("; ")
       .find((row) => row.startsWith("discord_id="))
       ?.split("=")[1];
-    const authenticated = !!discordId;
-    setIsAuthenticated(authenticated);
-    // console.log(`ArtworkCard (id: ${id}) isAuthenticated:`, authenticated);
-    // console.log(`ArtworkCard (id: ${id}) discordId:`, discordId || "not found");
+    const hasVotingRoleCookie = cookies
+      .split("; ")
+      .find((row) => row.startsWith("has_voting_role="))
+      ?.split("=")[1];
+
+    setIsAuthenticated(!!discordId);
+    setHasVotingRole(hasVotingRoleCookie === "true");
 
     if (discordId) {
-      const cookieHasVotingRole = cookies
-        .split("; ")
-        .find((row) => row.startsWith("has_voting_role="))
-        ?.split("=")[1];
-      setHasVotingRole(cookieHasVotingRole === "true");
-      // console.log(`ArtworkCard (id: ${id}) hasVotingRole:`, cookieHasVotingRole === "true");
+      // Синхронизируем vote_count и vote_limit с Supabase
+      await updateVoteCount();
 
       try {
         const response = await fetch(`/api/check-vote?artworkId=${id}`);
@@ -72,33 +99,45 @@ export function ArtworkCard({ id, title, description, image, username }: Artwork
         }
 
         setHasVoted(result.hasVoted);
-        // console.log(`ArtworkCard (id: ${id}) hasVoted:`, result.hasVoted);
       } catch (error) {
         console.error("Error checking vote status:", error);
         setHasVoted(false);
       }
     } else {
-      // console.log(`ArtworkCard (id: ${id}) discordId not found in cookies`);
       setHasVotingRole(false);
       setHasVoted(false);
+      setCurrentVotes(0);
+      setVoteLimit(0);
     }
   };
 
   useEffect(() => {
-    fetchVotes();
-    checkAuthStatus();
+    const initializeCard = async () => {
+      await Promise.all([fetchVotes(), checkAuthStatus()]);
+    };
+    initializeCard();
   }, [id]);
+
+  useEffect(() => {
+    if (error) {
+      const timer = setTimeout(() => setError(null), 5000);
+      return () => clearTimeout(timer);
+    }
+  }, [error]);
 
   const handleVote = async () => {
     if (!hasVotingRole) {
-      setError("You need the Magnitude 1.0 role to vote.");
-      setTimeout(() => setError(null), 5000);
+      setError("You need a Magnitude 2.0 or higher role to vote.");
+      return;
+    }
+
+    if (currentVotes >= voteLimit) {
+      setError(`You have reached your voting limit of ${voteLimit} votes for your role.`);
       return;
     }
 
     if (hasVoted) {
       setError("You have already voted for this artwork.");
-      setTimeout(() => setError(null), 5000);
       return;
     }
 
@@ -129,12 +168,51 @@ export function ArtworkCard({ id, title, description, image, username }: Artwork
       }
 
       setHasVoted(checkResult.hasVoted);
+      setCurrentVotes(currentVotes + 1);
+      await updateVoteCount();
     } catch (error) {
       console.error("Error voting:", error);
       setError(error instanceof Error ? error.message : "Failed to vote");
-      setTimeout(() => setError(null), 5000);
     } finally {
       setIsVoting(false);
+    }
+  };
+
+  const handleUnvote = async () => {
+    setIsUnvoting(true);
+
+    try {
+      const response = await fetch("/api/vote-art", {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ artworkId: id }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "Failed to remove vote");
+      }
+
+      setVotes(result.votes);
+
+      const checkResponse = await fetch(`/api/check-vote?artworkId=${id}`);
+      const checkResult = await checkResponse.json();
+
+      if (!checkResponse.ok) {
+        throw new Error(checkResult.error || "Failed to check vote after unvoting");
+      }
+
+      setHasVoted(checkResult.hasVoted);
+      setCurrentVotes(currentVotes - 1);
+      await updateVoteCount();
+    } catch (error) {
+      console.error("Error removing vote:", error);
+      setError(error instanceof Error ? error.message : "Failed to remove vote");
+    } finally {
+      setIsUnvoting(false);
     }
   };
 
@@ -174,17 +252,33 @@ export function ArtworkCard({ id, title, description, image, username }: Artwork
         <div className="px-6 pb-4 flex justify-between items-center">
           <div className="flex items-center gap-3">
             {hasVotingRole && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleVote}
-                disabled={hasVoted || !hasVotingRole || isVoting}
-                className={`flex items-center gap-1 bg-green-600 text-white hover:bg-green-700 
-                          disabled:opacity-75 disabled:cursor-not-allowed ${isVoting ? "opacity-50 cursor-not-allowed" : ""}`}
-              >
-                <ArrowUp className="w-4 h-4" />
-                {isVoting ? "Voting..." : hasVoted ? "You Voted!" : "Vote"}
-              </Button>
+              <>
+                {!hasVoted ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleVote}
+                    disabled={hasVoted || currentVotes >= voteLimit || isVoting}
+                    className={`flex items-center gap-1 bg-teal-600 text-white hover:bg-teal-700 
+                              disabled:opacity-75 disabled:cursor-not-allowed ${isVoting ? "opacity-50 cursor-not-allowed" : ""}`}
+                  >
+                    <ArrowUp className="w-4 h-4" />
+                    {isVoting ? "Voting..." : "Vote"}
+                  </Button>
+                ) : (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleUnvote}
+                    disabled={isUnvoting}
+                    className={`flex items-center gap-1 bg-amber-700 text-white hover:bg-amber-800 
+                              disabled:opacity-75 disabled:cursor-not-allowed ${isUnvoting ? "opacity-50 cursor-not-allowed" : ""}`}
+                  >
+                    <ArrowDown className="w-4 h-4" />
+                    {isUnvoting ? "Removing..." : "Get Back Vote"}
+                  </Button>
+                )}
+              </>
             )}
             <div className="flex items-center gap-2">
               <span className="text-xs text-zinc-400">{votes} votes</span>
@@ -194,7 +288,7 @@ export function ArtworkCard({ id, title, description, image, username }: Artwork
                     <HelpCircle className="w-4 h-4 text-zinc-400 cursor-pointer" />
                   </TooltipTrigger>
                   <TooltipContent>
-                    <p>Only members with the Magnitude 1 role can vote</p>
+                    <p>Only members with at least Magnitude 2.0 can vote (Your limit: {voteLimit} votes)</p>
                   </TooltipContent>
                 </Tooltip>
               </TooltipProvider>
@@ -211,7 +305,7 @@ export function ArtworkCard({ id, title, description, image, username }: Artwork
                   <HelpCircle className="w-4 h-4 text-zinc-400 cursor-pointer" />
                 </TooltipTrigger>
                 <TooltipContent>
-                  <p>Only members with the Magnitude 1 role can vote</p>
+                  <p>Only members with at least Magnitude 2.0 can vote</p>
                 </TooltipContent>
               </Tooltip>
             </TooltipProvider>
