@@ -7,7 +7,6 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 
 interface FAQModalProps {
@@ -18,11 +17,11 @@ interface FAQModalProps {
 export function FAQModal({ isOpen, onClose }: FAQModalProps) {
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[625px]">
+      <DialogContent className="sm:max-w-[625px] max-h-[80vh] overflow-y-auto p-6">
         <DialogHeader>
           <DialogTitle>Frequently Asked Questions</DialogTitle>
         </DialogHeader>
-        <div className="mt-4 space-y-4">
+        <div className="mt-4 space-y-6">
           <div>
             <h3 className="font-semibold mb-2 underline decoration-solid">What is Seismic Art Area?</h3>
             <p className="text-zinc-600 dark:text-zinc-400 text-sm">
@@ -32,40 +31,50 @@ export function FAQModal({ isOpen, onClose }: FAQModalProps) {
           <div>
             <h3 className="font-semibold mb-2 underline decoration-solid">Who can submit art (and how many)?</h3>
             <p className="text-zinc-600 dark:text-zinc-400 text-sm">
-              Only members with the at least Magnitude 3.0 role. There are limits on the number of uploaded arts: 
-              <ul className="ms-6 mt-2 text-sm">
-                <li className="mb-1">Magnitude 3.0 - 2 arts</li>
-                <li className="mb-1">Magnitude 4.0 - 4 arts</li>
-                <li className="mb-1">Magnitude 5.0 - 8 arts</li>
-                <li className="mb-1">Magnitude 6.0 - 10 arts</li>
-                <li className="mb-1">Magnitude 7.0 - 12 arts</li>
-                <li className="mb-1">Magnitude 8.0 - 14 arts</li>
-                <li className="mb-1">Magnitude 9.0 - 16 arts</li>
-              </ul>
+              Only members with the at least Magnitude 3.0 role. There are limits on the number of uploaded arts:
+            </p>
+            <ul className="ms-6 mt-4 mb-4 text-sm text-zinc-600 dark:text-zinc-400 list-disc">
+              <li className="mb-1">Magnitude 3.0 - 2 arts</li>
+              <li className="mb-1">Magnitude 4.0 - 4 arts</li>
+              <li className="mb-1">Magnitude 5.0 - 8 arts</li>
+              <li className="mb-1">Magnitude 6.0 - 10 arts</li>
+              <li className="mb-1">Magnitude 7.0 - 12 arts</li>
+              <li className="mb-1">Magnitude 8.0 - 14 arts</li>
+              <li className="mb-1">Magnitude 9.0 - 16 arts</li>
+            </ul>
+            <p className="text-zinc-600 dark:text-zinc-400 text-sm">Submit your best, favorite arts. The ones you think are worthy of being published in the Seismic Art Hall of Fame.</p>
+          </div>
+          <div>
+            <h3 className="font-semibold mb-2 underline decoration-solid">Who's gonna check my arts?</h3>
+            <p className="text-zinc-600 dark:text-zinc-400 text-sm">
+              Leaders and moderators will check and decide whether to publish artwork. This is not the place for AI art, so please do not use it in your artwork. We are incredibly appreciative of handwork arts.
             </p>
           </div>
           <div>
             <h3 className="font-semibold mb-2 underline decoration-solid">How does voting work?</h3>
             <p className="text-zinc-600 dark:text-zinc-400 text-sm mb-2">
-              Voting is open for members with the at least Magnitude 2.0 role. Each member can vote for their favorite arts, and the leaderboard ranks artworks based on the number of votes. 
+              Voting is open for members with the at least Magnitude 2.0 role. Each member can vote for their favorite arts, and the leaderboard ranks artworks based on the number of votes.
             </p>
-            <p className="text-zinc-600 dark:text-zinc-400 text-sm">There are limits on the number of uploaded arts: 
-              <ul className="ms-6 mt-2 text-sm">
-                <li className="mb-1">Magnitude 2.0 - 4 voting</li>
-                <li className="mb-1">Magnitude 3.0 - 8 voting</li>
-                <li className="mb-1">Magnitude 4.0 - 12 voting</li>
-                <li className="mb-1">Magnitude 5.0 - 16 voting</li>
-                <li className="mb-1">Magnitude 6.0 - 20 voting</li>
-                <li className="mb-1">Magnitude 7.0 - 24 voting</li>
-                <li className="mb-1">Magnitude 8.0 - 28 voting</li>
-                <li className="mb-1">Magnitude 9.0 - 32 voting</li>
-              </ul>
+            <p className="text-zinc-600 dark:text-zinc-400 text-sm">
+              There are limits on the number of votes:
             </p>
+            <ul className="ms-6 mt-4 text-sm text-zinc-600 dark:text-zinc-400 list-disc">
+              <li className="mb-1">Magnitude 2.0 - 4 votes</li>
+              <li className="mb-1">Magnitude 3.0 - 8 votes</li>
+              <li className="mb-1">Magnitude 4.0 - 12 votes</li>
+              <li className="mb-1">Magnitude 5.0 - 16 votes</li>
+              <li className="mb-1">Magnitude 6.0 - 20 votes</li>
+              <li className="mb-1">Magnitude 7.0 - 24 votes</li>
+              <li className="mb-1">Magnitude 8.0 - 28 votes</li>
+              <li className="mb-1">Magnitude 9.0 - 32 votes</li>
+            </ul>
           </div>
-          <h3 className="font-semibold mb-2 underline decoration-solid">What about leaderboard?</h3>
-            <p className="text-zinc-600 dark:text-zinc-400 text-sm mb-2">
+          <div>
+            <h3 className="font-semibold mb-2 underline decoration-solid">What about leaderboard?</h3>
+            <p className="text-zinc-600 dark:text-zinc-400 text-sm">
               The leaderboard is formed based on the total number of votes. On the first day of a new month the votes are reset to form a new leaderboard.
             </p>
+          </div>
         </div>
       </DialogContent>
     </Dialog>
