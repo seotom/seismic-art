@@ -31,7 +31,7 @@ export function Footer() {
 
   return (
     <>
-      <footer className="py-8 mt-12 border-t border-zinc-200 dark:border-zinc-800">
+      <footer className="py-8 border-t border-zinc-300 dark:border-zinc-800">
         <div className="container mx-auto px-4">
           <div className="flex flex-col md:flex-row justify-between items-center gap-4">
             <div className="text-sm text-zinc-500 dark:text-zinc-400">

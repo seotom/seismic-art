@@ -90,7 +90,7 @@ export default async function LeaderboardPage() {
           </p>
         </div>
         {limitedArtworks.length === 0 ? (
-          <p className="text-center text-zinc-500">No artworks with votes found.</p>
+          <p className="text-center text-zinc-500">There are currently no arts found with votes available.</p>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {limitedArtworks.map((artwork) => (
