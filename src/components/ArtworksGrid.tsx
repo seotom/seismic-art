@@ -54,10 +54,10 @@ export function ArtworksGrid({
       </div>
 
       {initialArtworks.length === 0 ? (
-        <div className="text-center py-12">
-          <h2 className="text-2xl font-semibold mb-2">No artworks found</h2>
+        <div className="text-center py-12 border-t border-zinc-300 dark:border-zinc-800">
+          <h2 className="text-2xl font-semibold mb-2">There is no approved arts yet</h2>
           <p className="text-zinc-600 dark:text-zinc-400">
-            Try adjusting your search or browse our full collection.
+            But they'll be here very soon. Stay tuned 😏
           </p>
         </div>
       ) : (
@@ -77,7 +77,7 @@ export function ArtworksGrid({
           </section>
 
           {/* Пагинация */}
-          <div className="mt-12 pt-12 border-t border-zinc-200 dark:border-zinc-800 flex justify-center items-center gap-4">
+          <div className="mt-12 py-12 border-t border-zinc-300 dark:border-zinc-800 flex justify-center items-center gap-4">
             <Button
               onClick={() => handlePageChange(currentPage - 1)}
               disabled={isPending || currentPage === 1}

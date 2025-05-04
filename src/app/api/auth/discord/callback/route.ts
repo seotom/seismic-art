@@ -3,37 +3,49 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
-import { ADMIN_DISCORD_IDS } from "@/lib/constants";
+import { 
+  SEISMIC_GUILD_ID,
+  ADMIN_DISCORD_IDS,
+  MAGNITUDE_2_ROLE_ID,
+  MAGNITUDE_3_ROLE_ID,
+  MAGNITUDE_4_ROLE_ID,
+  MAGNITUDE_5_ROLE_ID,
+  MAGNITUDE_6_ROLE_ID,
+  MAGNITUDE_7_ROLE_ID,
+  MAGNITUDE_8_ROLE_ID,
+  MAGNITUDE_9_ROLE_ID,
+  LEADERS_ROLE_ID,
+} from "@/lib/constants";
 
 const supabase = createClient(
   process.env.SUPABASE_URL!,
   process.env.SUPABASE_ANON_KEY!
 );
 
-const SEISMIC_GUILD_ID = "1358476236875235530"; // Server ID
-const MAGNITUDE_1_ROLE_ID = "1358476943934357596";
-const MAGNITUDE_2_ROLE_ID = "1364995760340467894"; // Magnitude 2.0
-const MAGNITUDE_3_ROLE_ID = "1366643421569355847"; // Magnitude 3.0
-const MAGNITUDE_4_ROLE_ID = "1358477346973159482"; // Magnitude 4.0
-const MAGNITUDE_5_ROLE_ID = "1366643519870992425"; // Magnitude 5.0
-const MAGNITUDE_6_ROLE_ID = "1366643566595805194"; // Magnitude 6.0
-const MAGNITUDE_7_ROLE_ID = "1366643617938276433"; // Magnitude 7.0
-const MAGNITUDE_8_ROLE_ID = "1366643675895173170"; // Magnitude 8.0
-const MAGNITUDE_9_ROLE_ID = "1366643780119433317"; // Magnitude 9.0
-const ADMIN_ROLE_ID = "1358479038695608472"; // ID роли Admin
+// const SEISMIC_GUILD_ID = "1358476236875235530"; // Server ID
+// const MAGNITUDE_1_ROLE_ID = "1358476943934357596";
+// const MAGNITUDE_2_ROLE_ID = "1364995760340467894"; // Magnitude 2.0
+// const MAGNITUDE_3_ROLE_ID = "1366643421569355847"; // Magnitude 3.0
+// const MAGNITUDE_4_ROLE_ID = "1358477346973159482"; // Magnitude 4.0
+// const MAGNITUDE_5_ROLE_ID = "1366643519870992425"; // Magnitude 5.0
+// const MAGNITUDE_6_ROLE_ID = "1366643566595805194"; // Magnitude 6.0
+// const MAGNITUDE_7_ROLE_ID = "1366643617938276433"; // Magnitude 7.0
+// const MAGNITUDE_8_ROLE_ID = "1366643675895173170"; // Magnitude 8.0
+// const MAGNITUDE_9_ROLE_ID = "1366643780119433317"; // Magnitude 9.0
+// const ADMIN_ROLE_ID = "1358479038695608472"; // ID роли Admin
 
 // Сопоставление ID ролей с их названиями
 const ROLE_MAP: { [key: string]: string } = {
-  "1358476943934357596": "Magnitude 1.0",
-  "1364995760340467894": "Magnitude 2.0",
-  "1366643421569355847": "Magnitude 3.0",
-  "1358477346973159482": "Magnitude 4.0",
-  "1366643519870992425": "Magnitude 5.0",
-  "1366643566595805194": "Magnitude 6.0",
-  "1366643617938276433": "Magnitude 7.0",
-  "1366643675895173170": "Magnitude 8.0",
-  "1366643780119433317": "Magnitude 9.0",
-  "1358479038695608472": "Admin",
+  "1346572377470795966": "Magnitude 1.0",
+  "1346572773656367114": "Magnitude 2.0",
+  "1346572989654765691": "Magnitude 3.0",
+  "1346583232220500051": "Magnitude 4.0",
+  "1346583465704951879": "Magnitude 5.0",
+  "1346583601025781760": "Magnitude 6.0",
+  "1346583708018278481": "Magnitude 7.0",
+  "1346583804630011914": "Magnitude 8.0",
+  "1346583929473335429": "Magnitude 9.0",
+  "1349734170137722891": "Leader",
 };
 
 // Лимиты загрузки артов на основе роли
@@ -138,8 +150,8 @@ export async function GET(request: NextRequest) {
         .filter((role: string) => Object.values(ROLE_MAP).includes(role));
 
       // Определяем основную роль и лимиты
-      if (memberData.roles.includes(ADMIN_ROLE_ID)) {
-        userRole = "Admin";
+      if (memberData.roles.includes(LEADERS_ROLE_ID)) {
+        userRole = "Leaders";
         hasArtSubmissionRole = true;
         hasVotingRole = true;
         uploadLimit = Infinity; // Админы могут загружать сколько угодно
@@ -217,8 +229,8 @@ export async function GET(request: NextRequest) {
           .filter((role: string) => Object.values(ROLE_MAP).includes(role));
 
         // Определяем основную роль и лимиты
-        if (botMemberData.roles.includes(ADMIN_ROLE_ID)) {
-          userRole = "Admin";
+        if (botMemberData.roles.includes(LEADERS_ROLE_ID)) {
+          userRole = "Leader";
           hasArtSubmissionRole = true;
           hasVotingRole = true;
           uploadLimit = Infinity;
@@ -281,8 +293,8 @@ export async function GET(request: NextRequest) {
         {
           discord_id: discordId,
           role_name: userRole,
-          upload_limit: userRole === "Admin" ? 999 : (ART_UPLOAD_LIMITS[userRole] || 0),
-          vote_limit: userRole === "Admin" ? 999 : (VOTE_LIMITS[userRole] || 0),
+          upload_limit: userRole === "Leaders" ? 999 : (ART_UPLOAD_LIMITS[userRole] || 0),
+          vote_limit: userRole === "Leaders" ? 999 : (VOTE_LIMITS[userRole] || 0),
           updated_at: new Date().toISOString(),
         },
         { onConflict: "discord_id" }
