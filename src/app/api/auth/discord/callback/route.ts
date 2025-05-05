@@ -15,6 +15,7 @@ import {
   MAGNITUDE_8_ROLE_ID,
   MAGNITUDE_9_ROLE_ID,
   LEADERS_ROLE_ID,
+  MODS_ROLE_ID,
 } from "@/lib/constants";
 
 const supabase = createClient(
@@ -46,6 +47,7 @@ const ROLE_MAP: { [key: string]: string } = {
   "1346583804630011914": "Magnitude 8.0",
   "1346583929473335429": "Magnitude 9.0",
   "1349734170137722891": "Leader",
+  "1346562716680192012": "Moderator",
 };
 
 // Лимиты загрузки артов на основе роли
@@ -293,8 +295,8 @@ export async function GET(request: NextRequest) {
         {
           discord_id: discordId,
           role_name: userRole,
-          upload_limit: userRole === "Leaders" ? 999 : (ART_UPLOAD_LIMITS[userRole] || 0),
-          vote_limit: userRole === "Leaders" ? 999 : (VOTE_LIMITS[userRole] || 0),
+          upload_limit: userRole === "Moderators" ? 999 : (ART_UPLOAD_LIMITS[userRole] || 0),
+          vote_limit: userRole === "Moderators" ? 999 : (VOTE_LIMITS[userRole] || 0),
           updated_at: new Date().toISOString(),
         },
         { onConflict: "discord_id" }
