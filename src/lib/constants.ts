@@ -21,5 +21,6 @@ export const LEADERS_ROLE_ID = process.env.LEADERS_ROLE_ID;
 export const MODS_ROLE_ID = process.env.LEADERS_ROLE_ID;
 
 export const PER_PAGE = 4;
-export const HOME_PER_PAGE = process.env.HOME_PER_PAGE;
-export const ADMIN_PER_PAGE = process.env.ADMIN_PER_PAGE;
+
+export const HOME_PER_PAGE = parseInt(process.env.HOME_PER_PAGE || "10", 10);
+export const ADMIN_PER_PAGE = parseInt(process.env.ADMIN_PER_PAGE || "10", 10);
