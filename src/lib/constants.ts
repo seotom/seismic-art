@@ -18,6 +18,7 @@ export const MAGNITUDE_7_ROLE_ID = process.env.MAGNITUDE_7_ROLE_ID;
 export const MAGNITUDE_8_ROLE_ID = process.env.MAGNITUDE_8_ROLE_ID;
 export const MAGNITUDE_9_ROLE_ID = process.env.MAGNITUDE_9_ROLE_ID;
 export const LEADERS_ROLE_ID = process.env.LEADERS_ROLE_ID;
+export const MODS_ROLE_ID = process.env.LEADERS_ROLE_ID;
 
 export const PER_PAGE = 4;
 export const HOME_PER_PAGE = 4; //
