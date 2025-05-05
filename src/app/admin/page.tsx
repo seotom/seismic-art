@@ -11,7 +11,7 @@ import { Artwork } from "@/lib/data";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import ClientLogoutForm from "./ClientLogoutForm";
-import { ADMIN_DISCORD_IDS, PER_PAGE } from "@/lib/constants";
+import { ADMIN_DISCORD_IDS, ADMIN_PER_PAGE } from "@/lib/constants";
 
 export const revalidate = 0;
 
@@ -33,7 +33,7 @@ export default async function AdminPage({
   const searchTerm = resolvedSearchParams.search || "";
   const filter = resolvedSearchParams.filter || "all";
   const page = parseInt(resolvedSearchParams.page || "1", 10) || 1;
-  const perPage = PER_PAGE;
+  const perPage = ADMIN_PER_PAGE;
 
   // Параллельный подсчет статусов
   const [all, approved, hidden, pending] = await Promise.all([
