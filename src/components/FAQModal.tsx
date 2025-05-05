@@ -72,7 +72,7 @@ export function FAQModal({ isOpen, onClose }: FAQModalProps) {
           <div>
             <h3 className="font-semibold mb-2 underline decoration-solid">What about leaderboard?</h3>
             <p className="text-zinc-600 dark:text-zinc-400 text-sm">
-              The leaderboard is formed based on the total number of votes. On the first day of a new month the votes are reset to form a new leaderboard.
+              The leaderboard is formed based on the total number of votes. This leaderboard is reset at certain time intervals, your votes and afterload rights are also reset at certain time intervals.
             </p>
           </div>
         </div>
