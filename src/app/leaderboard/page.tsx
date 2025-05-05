@@ -77,14 +77,14 @@ export default async function LeaderboardPage() {
     return { ...artwork, rank: currentRank };
   });
 
-  // Ограничиваем количество отображаемых работ до 20
-  const limitedArtworks = artworksWithRanks.slice(0, 50);
+  // Ограничиваем количество отображаемых работ до 30
+  const limitedArtworks = artworksWithRanks.slice(0, 30);
 
   return (
     <Layout>
-      <div className="container mx-auto px-4">
+      <div className="container mx-auto px-4 mb-12">
         <div className="mb-12 text-center">
-          <h1 className="text-3xl font-bold text-center mb-4">Leaderboard: Top-50 Community Arts</h1>
+          <h1 className="text-3xl font-bold text-center mb-4">Leaderboard: Top-30 Community Arts</h1>
           <p className="text-xl text-zinc-700 dark:text-zinc-300 mb-2">
             The best community arts. Chosen by vote community members.
           </p>
