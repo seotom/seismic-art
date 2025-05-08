@@ -1,13 +1,8 @@
 // src/app/api/clear-leaderboard/route.ts
 
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
 import { ADMIN_DISCORD_IDS } from "@/lib/constants";
-
-const supabase = createClient(
-  process.env.SUPABASE_URL!,
-  process.env.SUPABASE_ANON_KEY!
-);
+import { query } from "@/lib/db";
 
 export async function POST(request: NextRequest) {
   try {
@@ -19,12 +14,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Удаляем все записи из таблицы votes
-    const { error } = await supabase.from("votes").delete().neq("id", 0); // Удаляем все записи
-
-    if (error) {
-      console.error("Error clearing leaderboard:", error);
-      return NextResponse.json({ error: "Failed to clear leaderboard" }, { status: 500 });
-    }
+    await query("DELETE FROM votes", []);
 
     return NextResponse.json({ message: "Leaderboard cleared successfully" }, { status: 200 });
   } catch (error) {

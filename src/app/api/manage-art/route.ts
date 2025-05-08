@@ -1,25 +1,38 @@
 // src/app/api/manage-art/route.ts
 
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
 import { Artwork } from "@/lib/data";
+import { promises as fs } from "fs";
+import path from "path";
+import { query } from "@/lib/db";
 
-// Инициализация Supabase
-const supabase = createClient(
-  process.env.SUPABASE_URL!,
-  process.env.SUPABASE_ANON_KEY!
-);
+// Интерфейс для данных, возвращаемых из базы
+interface ArtworkRow {
+  id: number;
+  title: string;
+  description: string;
+  image_url: string;
+  username: string;
+  is_approved: boolean;
+  is_hidden: boolean;
+}
 
 export async function GET() {
   try {
-    const { data: artworks, error } = await supabase
-      .from("artworks")
-      .select("*")
-      .order("id", { ascending: false });
-
-    if (error) throw error;
-
-    return NextResponse.json(artworks || []);
+    const result = await query(
+      "SELECT * FROM artworks ORDER BY id DESC",
+      []
+    );
+    const artworks: Artwork[] = (result.rows || []).map((artwork: ArtworkRow) => ({
+      id: artwork.id,
+      title: artwork.title,
+      description: artwork.description,
+      image: artwork.image_url,
+      username: artwork.username,
+      isApproved: artwork.is_approved,
+      isHidden: artwork.is_hidden,
+    }));
+    return NextResponse.json(artworks);
   } catch (error) {
     console.error("Error fetching artworks:", error);
     return NextResponse.json({ error: "Failed to fetch artworks" }, { status: 500 });
@@ -29,17 +42,24 @@ export async function GET() {
 export async function PUT(request: NextRequest) {
   try {
     const { id } = await request.json();
-    const { error } = await supabase
-      .from("artworks")
-      .update({ is_approved: true })
-      .eq("id", id);
+    await query(
+      "UPDATE artworks SET is_approved = true WHERE id = $1",
+      [id]
+    );
 
-    if (error) throw error;
-
-    const { data: updatedArtworks } = await supabase
-      .from("artworks")
-      .select("*")
-      .order("id", { ascending: false });
+    const updatedResult = await query(
+      "SELECT * FROM artworks ORDER BY id DESC",
+      []
+    );
+    const updatedArtworks: Artwork[] = (updatedResult.rows || []).map((artwork: ArtworkRow) => ({
+      id: artwork.id,
+      title: artwork.title,
+      description: artwork.description,
+      image: artwork.image_url,
+      username: artwork.username,
+      isApproved: artwork.is_approved,
+      isHidden: artwork.is_hidden,
+    }));
 
     return NextResponse.json({ message: "Artwork approved", updatedArtworks });
   } catch (error) {
@@ -51,30 +71,47 @@ export async function PUT(request: NextRequest) {
 export async function DELETE(request: NextRequest) {
   try {
     const { id } = await request.json();
+    const ids = Array.isArray(id) ? id : [id]; // Поддерживаем как одиночный ID, так и массив
 
-    // Опционально: удаляем изображение из Storage
-    const { data: artwork } = await supabase
-      .from("artworks")
-      .select("image_url")
-      .eq("id", id)
-      .single();
+    // Получаем image_url для всех артов, которые собираемся удалить
+    const artworkResult = await query(
+      "SELECT image_url FROM artworks WHERE id = ANY($1)",
+      [ids]
+    );
 
-    if (artwork) {
-      const fileName = artwork.image_url.split("/").pop();
-      await supabase.storage.from("artworks").remove([fileName!]);
+    // Удаляем файлы с диска
+    for (const artwork of artworkResult.rows) {
+      if (artwork.image_url) {
+        const fileName = artwork.image_url.split("/").pop();
+        const filePath = path.join(process.cwd(), "public/storage", fileName);
+        try {
+          await fs.unlink(filePath);
+          console.log(`Successfully deleted file: ${filePath}`);
+        } catch (err) {
+          console.warn(`Failed to delete file ${filePath}:`, err);
+        }
+      }
     }
 
-    const { error } = await supabase
-      .from("artworks")
-      .delete()
-      .eq("id", id);
+    // Удаляем сам арт
+    await query(
+      "DELETE FROM artworks WHERE id = ANY($1)",
+      [ids]
+    );
 
-    if (error) throw error;
-
-    const { data: updatedArtworks } = await supabase
-      .from("artworks")
-      .select("*")
-      .order("id", { ascending: false });
+    const updatedResult = await query(
+      "SELECT * FROM artworks ORDER BY id DESC",
+      []
+    );
+    const updatedArtworks: Artwork[] = (updatedResult.rows || []).map((artwork: ArtworkRow) => ({
+      id: artwork.id,
+      title: artwork.title,
+      description: artwork.description,
+      image: artwork.image_url,
+      username: artwork.username,
+      isApproved: artwork.is_approved,
+      isHidden: artwork.is_hidden,
+    }));
 
     return NextResponse.json({ message: "Artwork deleted", updatedArtworks });
   } catch (error) {

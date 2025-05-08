@@ -6,12 +6,23 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { AdminArtworksGrid } from "@/components/AdminArtworksGrid";
 import { AdminSearch } from "@/components/AdminSearch";
 import { LoadingOverlay } from "@/components/LoadingOverlay";
-import { createClient } from "@supabase/supabase-js";
 import { Artwork } from "@/lib/data";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import ClientLogoutForm from "./ClientLogoutForm";
 import { ADMIN_DISCORD_IDS, ADMIN_PER_PAGE } from "@/lib/constants";
+import { query } from "@/lib/db";
+
+// Интерфейс для данных, возвращаемых из базы
+interface ArtworkRow {
+  id: number;
+  title: string;
+  description: string;
+  image_url: string;
+  username: string;
+  is_approved: boolean;
+  is_hidden: boolean;
+}
 
 export const revalidate = 0;
 
@@ -27,8 +38,6 @@ export default async function AdminPage({
     redirect("/admin/login");
   }
 
-  const supabase = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_ANON_KEY!);
-
   const resolvedSearchParams = await searchParams;
   const searchTerm = resolvedSearchParams.search || "";
   const filter = resolvedSearchParams.filter || "all";
@@ -36,53 +45,65 @@ export default async function AdminPage({
   const perPage = ADMIN_PER_PAGE;
 
   // Параллельный подсчет статусов
-  const [all, approved, hidden, pending] = await Promise.all([
-    supabase.from("artworks").select("*", { count: "exact", head: true }),
-    supabase.from("artworks").select("*", { count: "exact", head: true }).eq("is_approved", true).eq("is_hidden", false),
-    supabase.from("artworks").select("*", { count: "exact", head: true }).eq("is_hidden", true),
-    supabase.from("artworks").select("*", { count: "exact", head: true }).eq("is_approved", false).eq("is_hidden", false),
+  const [allResult, approvedResult, hiddenResult, pendingResult] = await Promise.all([
+    query("SELECT COUNT(*) FROM artworks", []),
+    query("SELECT COUNT(*) FROM artworks WHERE is_approved = true AND is_hidden = false", []),
+    query("SELECT COUNT(*) FROM artworks WHERE is_hidden = true", []),
+    query("SELECT COUNT(*) FROM artworks WHERE is_approved = false AND is_hidden = false", []),
   ]);
 
   const statusCounts = {
-    all: all.count || 0,
-    approved: approved.count || 0,
-    hidden: hidden.count || 0,
-    pending: pending.count || 0,
+    all: parseInt(allResult.rows[0].count, 10) || 0,
+    approved: parseInt(approvedResult.rows[0].count, 10) || 0,
+    hidden: parseInt(hiddenResult.rows[0].count, 10) || 0,
+    pending: parseInt(pendingResult.rows[0].count, 10) || 0,
   };
 
-  let query = supabase
-    .from("artworks")
-    .select("id, title, description, image_url, username, is_approved, is_hidden", { count: "exact" })
-    .order("id", { ascending: false });
+  let baseQuery = `
+    SELECT id, title, description, image_url, username, is_approved, is_hidden
+    FROM artworks
+  `;
+  const queryParams: (string | number)[] = [];
 
   if (searchTerm) {
-    query = query.or(
-      `title.ilike.%${searchTerm}%,description.ilike.%${searchTerm}%,username.ilike.%${searchTerm}%`
-    );
+    baseQuery += ` WHERE (title ILIKE $1 OR description ILIKE $2 OR username ILIKE $3)`;
+    queryParams.push(`%${searchTerm}%`, `%${searchTerm}%`, `%${searchTerm}%`);
   }
 
   switch (filter.toLowerCase()) {
     case "approved":
-      query = query.eq("is_approved", true).eq("is_hidden", false);
+      baseQuery += queryParams.length
+        ? ` AND is_approved = true AND is_hidden = false`
+        : ` WHERE is_approved = true AND is_hidden = false`;
       break;
     case "hidden":
-      query = query.eq("is_hidden", true);
+      baseQuery += queryParams.length
+        ? ` AND is_hidden = true`
+        : ` WHERE is_hidden = true`;
       break;
     case "pending":
-      query = query.eq("is_approved", false).eq("is_hidden", false);
+      baseQuery += queryParams.length
+        ? ` AND is_approved = false AND is_hidden = false`
+        : ` WHERE is_approved = false AND is_hidden = false`;
       break;
     case "all":
     default:
       break;
   }
 
-  const { data: artworks, count, error } = await query.range((page - 1) * perPage, page * perPage - 1);
+  // Подсчёт общего количества записей
+  const countQuery = `SELECT COUNT(*) FROM (${baseQuery}) AS subquery`;
+  const countResult = await query(countQuery, queryParams);
+  const count = parseInt(countResult.rows[0].count, 10) || 0;
 
-  if (error) {
-    console.error("Error fetching artworks:", error);
-  }
+  // Пагинация
+  baseQuery += ` ORDER BY id DESC LIMIT $${queryParams.length + 1} OFFSET $${queryParams.length + 2}`;
+  queryParams.push(perPage, (page - 1) * perPage);
 
-  const mappedArtworks: Artwork[] = (artworks || []).map((artwork) => ({
+  const artworksResult = await query(baseQuery, queryParams);
+  const artworks = artworksResult.rows;
+
+  const mappedArtworks: Artwork[] = (artworks || []).map((artwork: ArtworkRow) => ({
     id: artwork.id,
     title: artwork.title,
     description: artwork.description,
@@ -92,7 +113,7 @@ export default async function AdminPage({
     isHidden: artwork.is_hidden,
   }));
 
-  const totalPages = Math.ceil((count || 0) / perPage);
+  const totalPages = Math.ceil(count / perPage);
 
   return (
     <div className="min-h-screen bg-zinc-100 dark:bg-zinc-900 relative">

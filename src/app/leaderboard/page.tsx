@@ -1,13 +1,16 @@
 // src/app/leaderboard/page.tsx
 
-import { createClient } from "@supabase/supabase-js";
 import LeaderboardCard from "@/components/LeaderboardCard";
 import { Layout } from "@/components/Layout";
+import { query } from "@/lib/db";
 
-const supabase = createClient(
-  process.env.SUPABASE_URL!,
-  process.env.SUPABASE_ANON_KEY!
-);
+// Интерфейс для данных из базы
+interface ArtworkRow {
+  id: number;
+  title: string;
+  username: string;
+  image_url: string;
+}
 
 interface Artwork {
   id: number;
@@ -18,17 +21,16 @@ interface Artwork {
   rank?: number;
 }
 
-// Отключаем кэширование для этой страницы
 export const dynamic = "force-dynamic";
 
 export default async function LeaderboardPage() {
-  const { data: artworks, error } = await supabase
-    .from("artworks")
-    .select("id, title, username, image_url")
-    .eq("is_hidden", false);
+  const artworksResult = await query(
+    "SELECT id, title, username, image_url FROM artworks WHERE is_hidden = false",
+    []
+  );
+  const artworks = artworksResult.rows;
 
-  if (error || !artworks) {
-    console.error("Error fetching artworks:", error);
+  if (!artworks) {
     return (
       <Layout>
         <div className="container mx-auto px-4">
@@ -39,19 +41,13 @@ export default async function LeaderboardPage() {
   }
 
   const artworksWithVotes: Artwork[] = await Promise.all(
-    artworks.map(async (artwork) => {
-      const { count, error: countError } = await supabase
-        .from("votes")
-        .select("*", { count: "exact" })
-        .eq("artwork_id", artwork.id);
-
-      if (countError) {
-        console.error(`Error counting votes for artwork ${artwork.id}:`, countError);
-        return { ...artwork, votes: 0 };
-      }
-
-      // console.log(`Artwork ID: ${artwork.id}, Votes: ${count || 0}`); // Отладка
-      return { ...artwork, votes: count || 0 };
+    artworks.map(async (artwork: ArtworkRow) => {
+      const votesResult = await query(
+        "SELECT COUNT(*) FROM votes WHERE artwork_id = $1",
+        [artwork.id]
+      );
+      const votes = parseInt(votesResult.rows[0].count, 10) || 0;
+      return { ...artwork, votes };
     })
   );
 

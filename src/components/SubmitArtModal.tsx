@@ -7,12 +7,6 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { X } from "lucide-react";
 import { useState, useEffect } from "react";
-import { createClient } from "@supabase/supabase-js";
-
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-);
 
 interface SubmitArtModalProps {
   isOpen: boolean;
@@ -31,7 +25,7 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(true); // Новое состояние для загрузки
+  const [isLoading, setIsLoading] = useState<boolean>(true);
 
   const SEISMIC_SERVER_INVITE = "https://discord.gg/your-seismic-server"; // Замени на реальную ссылку
 
@@ -116,7 +110,7 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
   useEffect(() => {
     if (isOpen) {
       const initializeModal = async () => {
-        setIsLoading(true); // Устанавливаем состояние загрузки
+        setIsLoading(true);
 
         const username = getDiscordUsernameFromCookies();
         const discordId = getDiscordIdFromCookies();
@@ -126,11 +120,10 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
         setDiscordId(discordId);
         setHasArtSubmissionRole(hasRole);
 
-        // Синхронизируем submittedCount и upload_limit с Supabase до рендера
+        // Синхронизируем submittedCount и upload_limit с базой
         if (discordId) {
           const newSubmittedCount = await updateSubmittedCount();
           if (newSubmittedCount === null) {
-            // Если синхронизация не удалась, устанавливаем значения по умолчанию
             setSubmittedCount(0);
             setUploadLimit(0);
           }
@@ -139,7 +132,6 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
           setUploadLimit(0);
         }
 
-        // Устанавливаем ошибку только для отсутствия роли, если пользователь авторизован
         if (username && !hasRole) {
           setError(
             "You need the 'Magnitude 3.0' or higher role to submit art. Join the Seismic server and react to the message in #welcome to get the role."
@@ -148,7 +140,7 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
           setError(null);
         }
 
-        setIsLoading(false); // Завершаем загрузку
+        setIsLoading(false);
       };
 
       initializeModal();
@@ -169,7 +161,7 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
       setIsSubmitting(false);
       setIsSubmitted(false);
       setError(null);
-      setIsLoading(true); // Сбрасываем состояние загрузки
+      setIsLoading(true);
     }
   }, [isOpen]);
 
@@ -184,7 +176,6 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
       return;
     }
 
-    // Проверка наличия роли Magnitude 3.0 или выше
     if (!hasArtSubmissionRole) {
       setError(
         "You need the 'Magnitude 3.0' or higher role to submit art. Join the Seismic server and react to the message in #welcome to get the role."
@@ -192,12 +183,10 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
       return;
     }
 
-    // Проверка лимита загрузки
     if (submittedCount >= uploadLimit) {
       return;
     }
 
-    // Проверка размера файла на клиенте
     const fileSizeMB = file.size / (1024 * 1024);
     if (fileSizeMB > 3) {
       setError("File size exceeds 3 MB limit");
@@ -227,12 +216,10 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
         throw new Error(result.error || "Failed to upload artwork");
       }
 
-      // Обновляем submitted_count и upload_limit
       const newSubmittedCount = await updateSubmittedCount();
       if (newSubmittedCount !== null) {
-        // Проверяем, достигнут ли лимит после загрузки
         if (newSubmittedCount >= uploadLimit) {
-          // Не устанавливаем error, так как лимит обрабатывается в блоке "Limit Reached"
+          // Лимит обрабатывается в блоке "Limit Reached"
         }
       }
 
@@ -244,7 +231,7 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
       setTimeout(() => {
         setIsSubmitted(false);
         onClose();
-      }, 3000); // Закрываем модалку через 3 секунды
+      }, 3000);
     } catch (error) {
       console.error("Error submitting artwork:", error);
       setError(error instanceof Error ? error.message : "Failed to submit artwork");
@@ -407,6 +394,20 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
                   </Button>
                 </div>
               </form>
+            )}
+            {discordUsername && !hasArtSubmissionRole && (
+              <div className="mt-4 text-center">
+                <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-2">
+                  Need the right role? Join our server and react to the welcome message!
+                </p>
+                <Button
+                  variant="outline"
+                  onClick={() => window.open(SEISMIC_SERVER_INVITE, "_blank")}
+                  className="border-zinc-500"
+                >
+                  Join Seismic Server
+                </Button>
+              </div>
             )}
           </>
         )}

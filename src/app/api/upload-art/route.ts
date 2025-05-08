@@ -1,15 +1,11 @@
 // src/app/api/upload-art/route.ts
 
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
 import { Artwork } from "@/lib/data";
 import sharp from "sharp";
 import { transliterate } from "transliteration";
-
-const supabase = createClient(
-  process.env.SUPABASE_URL!,
-  process.env.SUPABASE_ANON_KEY!
-);
+import { promises as fs } from "fs";
+import path from "path";
 
 // Функция для санирования имени файла
 const sanitizeFileName = (fileName: string): string => {
@@ -20,6 +16,8 @@ const sanitizeFileName = (fileName: string): string => {
     .replace(/^-|-$/g, "");
   return `${transliteratedName}.webp`;
 };
+
+import { query } from "@/lib/db";
 
 export async function POST(request: NextRequest) {
   try {
@@ -45,31 +43,25 @@ export async function POST(request: NextRequest) {
     }
 
     // Запрашиваем upload_limit из таблицы user_roles
-    const { data: userRoleData, error: userRoleError } = await supabase
-      .from("user_roles")
-      .select("upload_limit")
-      .eq("discord_id", discordId)
-      .single();
+    const userRoleResult = await query(
+      "SELECT upload_limit FROM user_roles WHERE discord_id = $1",
+      [discordId]
+    );
+    const userRoleData = userRoleResult.rows[0];
 
-    if (userRoleError || !userRoleData) {
-      console.error("Error fetching user role from Supabase:", userRoleError);
+    if (!userRoleData) {
+      console.error("User role not found for discord_id:", discordId);
       return NextResponse.json({ error: "User role not found" }, { status: 403 });
     }
 
     const uploadLimit = userRoleData.upload_limit ?? 0;
 
-    // Проверяем количество загруженных артов в Supabase
-    const { count, error: countError } = await supabase
-      .from("artworks")
-      .select("*", { count: "exact" })
-      .eq("discord_id", discordId);
-
-    if (countError) {
-      console.error("Error fetching submitted artworks count:", countError);
-      return NextResponse.json({ error: "Failed to verify upload limit" }, { status: 500 });
-    }
-
-    const submittedCount = count ?? 0;
+    // Проверяем количество загруженных артов
+    const artworkCountResult = await query(
+      "SELECT COUNT(*) FROM artworks WHERE discord_id = $1",
+      [discordId]
+    );
+    const submittedCount = parseInt(artworkCountResult.rows[0].count, 10) || 0;
 
     // Проверяем, не превышен ли лимит
     if (submittedCount >= uploadLimit) {
@@ -94,41 +86,31 @@ export async function POST(request: NextRequest) {
     // Санируем имя файла
     const sanitizedFileName = sanitizeFileName(`${Date.now()}-${file.name}`);
 
-    const { error: uploadError } = await supabase.storage
-      .from("artworks")
-      .upload(sanitizedFileName, compressedImage, {
-        contentType: "image/webp",
-      });
+    // Сохраняем файл локально
+    const filePath = path.join(process.cwd(), "public/storage", sanitizedFileName);
+    await fs.writeFile(filePath, compressedImage);
 
-    if (uploadError) {
-      console.error("Upload error details:", uploadError);
-      throw uploadError;
-    }
+    // Формируем публичный URL
+    const baseUrl = process.env.NEXT_PUBLIC_URL || "http://localhost:3000";
+    const publicUrl = `${baseUrl}/storage/${sanitizedFileName}`;
 
-    const { data: publicUrlData } = supabase.storage
-      .from("artworks")
-      .getPublicUrl(sanitizedFileName);
+    // Вставляем запись в базу
+    const insertResult = await query(
+      `INSERT INTO artworks (title, description, image_url, username, discord_id, is_approved, is_hidden)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
+       RETURNING *`,
+      [title, description, publicUrl, discordUsername, discordId, false, false]
+    );
 
-    const { data: artworkData, error: insertError } = await supabase
-      .from("artworks")
-      .insert({
-        image_url: publicUrlData.publicUrl,
-        title,
-        description,
-        username: discordUsername,
-        discord_id: discordId,
-        is_approved: false,
-        is_hidden: false,
-      })
-      .select()
-      .single();
-
-    if (insertError) {
-      console.error("Insert error details:", insertError);
-      throw insertError;
-    }
-
-    const newArtwork: Artwork = artworkData;
+    const newArtwork: Artwork = {
+      id: insertResult.rows[0].id,
+      title: insertResult.rows[0].title,
+      description: insertResult.rows[0].description,
+      image: insertResult.rows[0].image_url,
+      username: insertResult.rows[0].username,
+      isApproved: insertResult.rows[0].is_approved,
+      isHidden: insertResult.rows[0].is_hidden,
+    };
 
     return NextResponse.json({
       message: "Artwork uploaded successfully!",

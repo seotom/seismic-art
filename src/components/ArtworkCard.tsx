@@ -2,7 +2,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import Image from "next/image";
 import { ExternalLink, ArrowUp, ArrowDown, HelpCircle } from "lucide-react";
@@ -24,12 +24,12 @@ export function ArtworkCard({ id, title, description, image, username }: Artwork
   const [hasVotingRole, setHasVotingRole] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [isVoting, setIsVoting] = useState(false); // Для голосования
-  const [isUnvoting, setIsUnvoting] = useState(false); // Для отмены голоса
+  const [isVoting, setIsVoting] = useState(false);
+  const [isUnvoting, setIsUnvoting] = useState(false);
   const [voteLimit, setVoteLimit] = useState<number>(0);
   const [currentVotes, setCurrentVotes] = useState<number>(0);
 
-  const fetchVotes = async () => {
+  const fetchVotes = useCallback(async () => {
     try {
       const response = await fetch(`/api/vote-art?artworkId=${id}`);
       const result = await response.json();
@@ -43,9 +43,9 @@ export function ArtworkCard({ id, title, description, image, username }: Artwork
       console.error("Error fetching votes:", error);
       setVotes(0);
     }
-  };
+  }, [id]);
 
-  const updateVoteCount = async () => {
+  const updateVoteCount = useCallback(async () => {
     try {
       const response = await fetch("/api/update-vote-count", {
         method: "POST",
@@ -69,9 +69,9 @@ export function ArtworkCard({ id, title, description, image, username }: Artwork
       setVoteLimit(0);
       return null;
     }
-  };
+  }, []);
 
-  const checkAuthStatus = async () => {
+  const checkAuthStatus = useCallback(async () => {
     const cookies = document.cookie;
 
     const discordId = cookies
@@ -87,7 +87,6 @@ export function ArtworkCard({ id, title, description, image, username }: Artwork
     setHasVotingRole(hasVotingRoleCookie === "true");
 
     if (discordId) {
-      // Синхронизируем vote_count и vote_limit с Supabase
       await updateVoteCount();
 
       try {
@@ -109,14 +108,14 @@ export function ArtworkCard({ id, title, description, image, username }: Artwork
       setCurrentVotes(0);
       setVoteLimit(0);
     }
-  };
+  }, [id, updateVoteCount]);
 
   useEffect(() => {
     const initializeCard = async () => {
       await Promise.all([fetchVotes(), checkAuthStatus()]);
     };
     initializeCard();
-  }, [id]);
+  }, [id, fetchVotes, checkAuthStatus]);
 
   useEffect(() => {
     if (error) {

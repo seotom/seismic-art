@@ -10,9 +10,15 @@ const nextConfig = {
     ],
     remotePatterns: [
       {
+        protocol: "http",
+        hostname: "localhost",
+        port: "3000",
+        pathname: "/storage/**", // Разрешаем пути из /storage/ для локальной разработки
+      },
+      {
         protocol: "https",
-        hostname: "vlinohzazsdhrdsqzlsj.supabase.co",
-        pathname: "/storage/v1/object/public/artworks/**", // Разрешаем все пути в бакете artworks
+        hostname: "seismic-art.systems",
+        pathname: "/storage/**", // Разрешаем пути из /storage/ для продакшена
       },
     ],
   },

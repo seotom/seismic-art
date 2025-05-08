@@ -1,12 +1,7 @@
 // src/app/api/vote-art/route.ts
 
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
-
-const supabase = createClient(
-  process.env.SUPABASE_URL!,
-  process.env.SUPABASE_ANON_KEY!
-);
+import { query } from "@/lib/db";
 
 export async function GET(request: NextRequest) {
   try {
@@ -16,17 +11,13 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Missing artworkId" }, { status: 400 });
     }
 
-    const { count, error: countError } = await supabase
-      .from("votes")
-      .select("*", { count: "exact" })
-      .eq("artwork_id", parseInt(artworkId));
+    const result = await query(
+      "SELECT COUNT(*) FROM votes WHERE artwork_id = $1",
+      [parseInt(artworkId)]
+    );
 
-    if (countError) {
-      console.error("Error counting votes:", countError);
-      return NextResponse.json({ error: "Failed to count votes" }, { status: 500 });
-    }
-
-    return NextResponse.json({ votes: count || 0 }, { status: 200 });
+    const votes = parseInt(result.rows[0].count, 10) || 0;
+    return NextResponse.json({ votes }, { status: 200 });
   } catch (error) {
     console.error("Error in vote-art GET route:", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
@@ -47,31 +38,25 @@ export async function POST(request: NextRequest) {
     }
 
     // Запрашиваем vote_limit из таблицы user_roles
-    const { data: userRoleData, error: userRoleError } = await supabase
-      .from("user_roles")
-      .select("vote_limit")
-      .eq("discord_id", discordId)
-      .single();
+    const userRoleResult = await query(
+      "SELECT vote_limit FROM user_roles WHERE discord_id = $1",
+      [discordId]
+    );
 
-    if (userRoleError || !userRoleData) {
-      console.error("Error fetching user role from Supabase:", userRoleError);
+    const userRoleData = userRoleResult.rows[0];
+    if (!userRoleData) {
+      console.error("User role not found for discord_id:", discordId);
       return NextResponse.json({ error: "User role not found" }, { status: 403 });
     }
 
     const voteLimit = userRoleData.vote_limit ?? 0;
 
     // Проверяем, сколько голосов уже отдано пользователем
-    const { count, error: countError } = await supabase
-      .from("votes")
-      .select("*", { count: "exact" })
-      .eq("discord_id", discordId);
-
-    if (countError) {
-      console.error("Error fetching user votes count:", countError);
-      return NextResponse.json({ error: "Failed to verify vote limit" }, { status: 500 });
-    }
-
-    const currentVotes = count ?? 0;
+    const voteCountResult = await query(
+      "SELECT COUNT(*) FROM votes WHERE discord_id = $1",
+      [discordId]
+    );
+    const currentVotes = parseInt(voteCountResult.rows[0].count, 10) || 0;
 
     // Проверяем, не превышен ли лимит голосов
     if (currentVotes >= voteLimit) {
@@ -83,31 +68,23 @@ export async function POST(request: NextRequest) {
     }
 
     // Проверяем, голосовал ли пользователь за этот арт
-    const { data: existingVote, error: voteCheckError } = await supabase
-      .from("votes")
-      .select("id")
-      .eq("artwork_id", artworkId)
-      .eq("discord_id", discordId)
-      .single();
+    const existingVoteResult = await query(
+      "SELECT id FROM votes WHERE artwork_id = $1 AND discord_id = $2 LIMIT 1",
+      [artworkId, discordId]
+    );
 
-    if (voteCheckError && voteCheckError.code !== "PGRST116") {
-      console.error("Error checking existing vote:", voteCheckError);
-      return NextResponse.json({ error: "Failed to check vote status" }, { status: 500 });
-    }
-
-    if (existingVote) {
+    if (existingVoteResult.rows.length > 0) {
       return NextResponse.json({ error: "You have already voted for this artwork" }, { status: 400 });
     }
 
     // Проверяем, существует ли арт и можно ли за него голосовать
-    const { data: artwork, error: artworkError } = await supabase
-      .from("artworks")
-      .select("id, is_approved, is_hidden")
-      .eq("id", artworkId)
-      .single();
+    const artworkResult = await query(
+      "SELECT id, is_approved, is_hidden FROM artworks WHERE id = $1",
+      [artworkId]
+    );
 
-    if (artworkError || !artwork) {
-      console.error("Error fetching artwork:", artworkError);
+    const artwork = artworkResult.rows[0];
+    if (!artwork) {
       return NextResponse.json({ error: "Artwork not found" }, { status: 404 });
     }
 
@@ -116,27 +93,19 @@ export async function POST(request: NextRequest) {
     }
 
     // Вставляем запись в таблицу votes
-    const { error: insertError } = await supabase
-      .from("votes")
-      .insert({ artwork_id: artworkId, discord_id: discordId });
-
-    if (insertError) {
-      console.error("Error inserting vote:", insertError);
-      return NextResponse.json({ error: "Failed to record vote" }, { status: 500 });
-    }
+    await query(
+      "INSERT INTO votes (artwork_id, discord_id) VALUES ($1, $2)",
+      [artworkId, discordId]
+    );
 
     // Получаем обновленное количество голосов
-    const { count: updatedCount, error: updatedCountError } = await supabase
-      .from("votes")
-      .select("*", { count: "exact" })
-      .eq("artwork_id", artworkId);
+    const updatedCountResult = await query(
+      "SELECT COUNT(*) FROM votes WHERE artwork_id = $1",
+      [artworkId]
+    );
+    const updatedCount = parseInt(updatedCountResult.rows[0].count, 10) || 0;
 
-    if (updatedCountError) {
-      console.error("Error counting votes after insertion:", updatedCountError);
-      return NextResponse.json({ error: "Failed to count votes" }, { status: 500 });
-    }
-
-    return NextResponse.json({ votes: updatedCount || 0 }, { status: 200 });
+    return NextResponse.json({ votes: updatedCount }, { status: 200 });
   } catch (error) {
     console.error("Error in vote-art POST route:", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
@@ -157,46 +126,29 @@ export async function DELETE(request: NextRequest) {
     }
 
     // Проверяем, существует ли голос пользователя
-    const { data: existingVote, error: voteCheckError } = await supabase
-      .from("votes")
-      .select("id")
-      .eq("artwork_id", artworkId)
-      .eq("discord_id", discordId)
-      .single();
+    const existingVoteResult = await query(
+      "SELECT id FROM votes WHERE artwork_id = $1 AND discord_id = $2 LIMIT 1",
+      [artworkId, discordId]
+    );
 
-    if (voteCheckError && voteCheckError.code !== "PGRST116") {
-      console.error("Error checking existing vote:", voteCheckError);
-      return NextResponse.json({ error: "Failed to check vote status" }, { status: 500 });
-    }
-
-    if (!existingVote) {
+    if (existingVoteResult.rows.length === 0) {
       return NextResponse.json({ error: "You have not voted for this artwork" }, { status: 400 });
     }
 
     // Удаляем голос
-    const { error: deleteError } = await supabase
-      .from("votes")
-      .delete()
-      .eq("artwork_id", artworkId)
-      .eq("discord_id", discordId);
-
-    if (deleteError) {
-      console.error("Error deleting vote:", deleteError);
-      return NextResponse.json({ error: "Failed to remove vote" }, { status: 500 });
-    }
+    await query(
+      "DELETE FROM votes WHERE artwork_id = $1 AND discord_id = $2",
+      [artworkId, discordId]
+    );
 
     // Получаем обновленное количество голосов
-    const { count: updatedCount, error: updatedCountError } = await supabase
-      .from("votes")
-      .select("*", { count: "exact" })
-      .eq("artwork_id", artworkId);
+    const updatedCountResult = await query(
+      "SELECT COUNT(*) FROM votes WHERE artwork_id = $1",
+      [artworkId]
+    );
+    const updatedCount = parseInt(updatedCountResult.rows[0].count, 10) || 0;
 
-    if (updatedCountError) {
-      console.error("Error counting votes after deletion:", updatedCountError);
-      return NextResponse.json({ error: "Failed to count votes" }, { status: 500 });
-    }
-
-    return NextResponse.json({ votes: updatedCount || 0 }, { status: 200 });
+    return NextResponse.json({ votes: updatedCount }, { status: 200 });
   } catch (error) {
     console.error("Error in vote-art DELETE route:", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });

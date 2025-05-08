@@ -1,12 +1,7 @@
 // src/app/api/check-vote/route.ts
 
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
-
-const supabase = createClient(
-  process.env.SUPABASE_URL!,
-  process.env.SUPABASE_ANON_KEY!
-);
+import { query } from "@/lib/db";
 
 export async function GET(request: NextRequest) {
   try {
@@ -23,21 +18,14 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Missing artworkId" }, { status: 400 });
     }
 
-    // Запрашиваем таблицу votes, чтобы проверить, голосовал ли пользователь
-    const { data, error } = await supabase
-      .from("votes")
-      .select("*")
-      .eq("discord_id", discordId)
-      .eq("artwork_id", parseInt(artworkId))
-      .maybeSingle();
-
-    if (error) {
-      console.error("Error checking vote:", error);
-      return NextResponse.json({ error: "Failed to check vote" }, { status: 500 });
-    }
+    // Проверяем, голосовал ли пользователь
+    const result = await query(
+      "SELECT * FROM votes WHERE discord_id = $1 AND artwork_id = $2 LIMIT 1",
+      [discordId, parseInt(artworkId)]
+    );
 
     // Если запись найдена, пользователь голосовал
-    const hasVoted = !!data;
+    const hasVoted = result.rows.length > 0;
 
     return NextResponse.json({ hasVoted }, { status: 200 });
   } catch (error) {

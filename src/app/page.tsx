@@ -1,46 +1,60 @@
 // src/app/page.tsx
 
 import { Layout } from "@/components/Layout";
-import { createClient } from "@supabase/supabase-js";
 import { Artwork } from "@/lib/data";
 import ClientHome from "@/components/ClientHome";
 import { HOME_PER_PAGE } from "@/lib/constants";
+import { query } from "@/lib/db";
 
-export const revalidate = 0; // Отключаем ISR, всегда свежие данные
+// Интерфейс для данных из базы
+interface ArtworkRow {
+  id: number;
+  title: string;
+  description: string;
+  image_url: string;
+  username: string;
+  is_approved: boolean;
+  is_hidden: boolean;
+}
+
+export const revalidate = 0;
 
 export default async function Home({
   searchParams,
 }: {
   searchParams: Promise<{ search?: string; page?: string }>;
 }) {
-  const supabase = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_ANON_KEY!);
-
   const resolvedSearchParams = await searchParams;
   const searchTerm = resolvedSearchParams.search || "";
   const page = parseInt(resolvedSearchParams.page || "1", 10) || 1;
   const perPage = HOME_PER_PAGE;
 
   // Запрос одобренных и не скрытых артов с поиском и пагинацией
-  let query = supabase
-    .from("artworks")
-    .select("id, title, description, image_url, username, is_approved, is_hidden", { count: "exact" })
-    .eq("is_approved", true) // Только одобренные
-    .eq("is_hidden", false)  // Не скрытые
-    .order("id", { ascending: false });
+  let baseQuery = `
+    SELECT id, title, description, image_url, username, is_approved, is_hidden
+    FROM artworks
+    WHERE is_approved = true AND is_hidden = false
+  `;
+  const queryParams: (string | number)[] = [];
 
   if (searchTerm) {
-    query = query.or(
-      `title.ilike.%${searchTerm}%,description.ilike.%${searchTerm}%,username.ilike.%${searchTerm}%`
-    );
+    baseQuery += ` AND (title ILIKE $1 OR description ILIKE $2 OR username ILIKE $3)`;
+    queryParams.push(`%${searchTerm}%`, `%${searchTerm}%`, `%${searchTerm}%`);
   }
 
-  const { data: artworks, count, error } = await query.range((page - 1) * perPage, page * perPage - 1);
+  // Подсчёт общего количества записей
+  const countQuery = `SELECT COUNT(*) FROM (${baseQuery}) AS subquery`;
+  const countResult = await query(countQuery, queryParams);
+  const count = parseInt(countResult.rows[0].count, 10) || 0;
 
-  if (error) {
-    console.error("Error fetching artworks:", error);
-  }
+  // Пагинация
+  baseQuery += ` ORDER BY id DESC LIMIT $${queryParams.length + 1} OFFSET $${queryParams.length + 2}`;
+  queryParams.push(perPage, (page - 1) * perPage);
 
-  const mappedArtworks: Artwork[] = (artworks || []).map((artwork) => ({
+  const artworksResult = await query(baseQuery, queryParams);
+  const artworks = artworksResult.rows;
+
+  const mappedArtworks: Artwork[] = (artworks || []).map((artwork: ArtworkRow) => ({
     id: artwork.id,
     title: artwork.title,
     description: artwork.description,
@@ -50,7 +64,7 @@ export default async function Home({
     isHidden: artwork.is_hidden,
   }));
 
-  const totalPages = Math.ceil((count || 0) / perPage);
+  const totalPages = Math.ceil(count / perPage);
 
   return (
     <Layout>

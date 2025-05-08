@@ -1,7 +1,6 @@
 // src/app/api/auth/discord/callback/route.ts
 
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { 
   SEISMIC_GUILD_ID,
@@ -17,23 +16,7 @@ import {
   LEADERS_ROLE_ID,
   MODS_ROLE_ID,
 } from "@/lib/constants";
-
-const supabase = createClient(
-  process.env.SUPABASE_URL!,
-  process.env.SUPABASE_ANON_KEY!
-);
-
-// const SEISMIC_GUILD_ID = "1358476236875235530"; // Server ID
-// const MAGNITUDE_1_ROLE_ID = "1358476943934357596";
-// const MAGNITUDE_2_ROLE_ID = "1364995760340467894"; // Magnitude 2.0
-// const MAGNITUDE_3_ROLE_ID = "1366643421569355847"; // Magnitude 3.0
-// const MAGNITUDE_4_ROLE_ID = "1358477346973159482"; // Magnitude 4.0
-// const MAGNITUDE_5_ROLE_ID = "1366643519870992425"; // Magnitude 5.0
-// const MAGNITUDE_6_ROLE_ID = "1366643566595805194"; // Magnitude 6.0
-// const MAGNITUDE_7_ROLE_ID = "1366643617938276433"; // Magnitude 7.0
-// const MAGNITUDE_8_ROLE_ID = "1366643675895173170"; // Magnitude 8.0
-// const MAGNITUDE_9_ROLE_ID = "1366643780119433317"; // Magnitude 9.0
-// const ADMIN_ROLE_ID = "1358479038695608472"; // ID роли Admin
+import { query } from "@/lib/db";
 
 // Сопоставление ID ролей с их названиями
 const ROLE_MAP: { [key: string]: string } = {
@@ -144,7 +127,6 @@ export async function GET(request: NextRequest) {
 
     if (guildMemberResponse.ok) {
       const memberData = await guildMemberResponse.json();
-      // console.log("Guild member data (user token):", memberData);
 
       // Получаем все роли пользователя и преобразуем их в названия
       userRoles = memberData.roles
@@ -182,7 +164,6 @@ export async function GET(request: NextRequest) {
           memberData.roles.includes(MAGNITUDE_9_ROLE_ID)
         ) {
           hasArtSubmissionRole = true;
-          // console.log(`Setting uploadLimit for role ${userRole}`);
           uploadLimit = ART_UPLOAD_LIMITS[userRole] || 0;
         }
 
@@ -201,8 +182,6 @@ export async function GET(request: NextRequest) {
           voteLimit = VOTE_LIMITS[userRole] || 0;
         }
       }
-    } else {
-      // console.log("User is not a member of the Seismic server or an error occurred:", await guildMemberResponse.json());
     }
   } catch (error) {
     console.error("Error fetching guild member data (user token):", error);
@@ -210,7 +189,6 @@ export async function GET(request: NextRequest) {
 
   // Если роли не получены, пробуем запросить через бота
   if (userRoles.length === 0) {
-    // console.log("Attempting to fetch roles using bot token...");
     try {
       const botGuildMemberResponse = await fetch(
         `https://discord.com/api/guilds/${SEISMIC_GUILD_ID}/members/${discordId}`,
@@ -223,7 +201,6 @@ export async function GET(request: NextRequest) {
 
       if (botGuildMemberResponse.ok) {
         const botMemberData = await botGuildMemberResponse.json();
-        // console.log("Guild member data (bot token):", botMemberData);
 
         // Получаем все роли пользователя и преобразуем их в названия
         userRoles = botMemberData.roles
@@ -260,7 +237,6 @@ export async function GET(request: NextRequest) {
             botMemberData.roles.includes(MAGNITUDE_9_ROLE_ID)
           ) {
             hasArtSubmissionRole = true;
-            // console.log(`Setting uploadLimit for role ${userRole}`);
             uploadLimit = ART_UPLOAD_LIMITS[userRole] || 0;
           }
 
@@ -279,8 +255,6 @@ export async function GET(request: NextRequest) {
             voteLimit = VOTE_LIMITS[userRole] || 0;
           }
         }
-      } else {
-        // console.log("Failed to fetch guild member data with bot token:", await botGuildMemberResponse.json());
       }
     } catch (error) {
       console.error("Error fetching guild member data (bot token):", error);
@@ -289,55 +263,36 @@ export async function GET(request: NextRequest) {
 
   // Сохраняем или обновляем данные пользователя в таблице user_roles
   try {
-    const { error: upsertError } = await supabase
-      .from("user_roles")
-      .upsert(
-        {
-          discord_id: discordId,
-          role_name: userRole,
-          upload_limit: userRole === "Moderators" ? 999 : (ART_UPLOAD_LIMITS[userRole] || 0),
-          vote_limit: userRole === "Moderators" ? 999 : (VOTE_LIMITS[userRole] || 0),
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: "discord_id" }
-      );
-
-    if (upsertError) {
-      console.error("Error upserting user role in Supabase:", upsertError);
-      return NextResponse.json({ error: "Failed to save user role" }, { status: 500 });
-    }
+    await query(
+      `INSERT INTO user_roles (discord_id, role_name, upload_limit, vote_limit, updated_at)
+       VALUES ($1, $2, $3, $4, $5)
+       ON CONFLICT (discord_id)
+       DO UPDATE SET role_name = $2, upload_limit = $3, vote_limit = $4, updated_at = $5`,
+      [
+        discordId,
+        userRole,
+        userRole === "Moderators" ? 999 : (ART_UPLOAD_LIMITS[userRole] || 0),
+        userRole === "Moderators" ? 999 : (VOTE_LIMITS[userRole] || 0),
+        new Date().toISOString(),
+      ]
+    );
   } catch (error) {
-    console.error("Error saving user role to Supabase:", error);
+    console.error("Error saving user role to database:", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 
-  // Получаем количество загруженных артов из Supabase
+  // Получаем количество загруженных артов
   if (discordId && uploadLimit > 0) {
     try {
-      const { count, error } = await supabase
-        .from("artworks")
-        .select("*", { count: "exact" })
-        .eq("discord_id", discordId);
-
-      if (error) {
-        console.error("Error fetching submitted artworks count:", error);
-      } else {
-        submittedCount = count || 0;
-        // console.log(`User ${discordId} has submitted ${submittedCount} artworks (limit: ${uploadLimit})`);
-      }
+      const countResult = await query(
+        "SELECT COUNT(*) FROM artworks WHERE discord_id = $1",
+        [discordId]
+      );
+      submittedCount = parseInt(countResult.rows[0].count, 10) || 0;
     } catch (err) {
       console.error("Error fetching submitted artworks:", err);
     }
   }
-
-  // Логируем итоговые данные
-  // console.log("Final user roles:", userRoles);
-  // console.log("User role:", userRole);
-  // console.log("Has voting role:", hasVotingRole);
-  // console.log("Has art submission role:", hasArtSubmissionRole);
-  // console.log("Upload limit:", uploadLimit);
-  // console.log("Vote limit:", voteLimit);
-  // console.log("Submitted count:", submittedCount);
 
   const cookieStore = await cookies();
   cookieStore.set("discord_access_token", accessToken, { path: "/", maxAge: expiresIn, secure: true, httpOnly: false });

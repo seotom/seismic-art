@@ -1,12 +1,7 @@
 // src/app/api/user-votes/route.ts
 
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
-
-const supabase = createClient(
-  process.env.SUPABASE_URL!,
-  process.env.SUPABASE_ANON_KEY!
-);
+import { query } from "@/lib/db";
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
@@ -16,15 +11,11 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Discord ID is required" }, { status: 400 });
   }
 
-  const { count, error } = await supabase
-    .from("votes")
-    .select("*", { count: "exact" })
-    .eq("discord_id", discordId);
+  const result = await query(
+    "SELECT COUNT(*) FROM votes WHERE discord_id = $1",
+    [discordId]
+  );
 
-  if (error) {
-    console.error("Error fetching user votes:", error);
-    return NextResponse.json({ error: "Failed to fetch user votes" }, { status: 500 });
-  }
-
-  return NextResponse.json({ votesCount: count || 0 });
+  const votesCount = parseInt(result.rows[0].count, 10) || 0;
+  return NextResponse.json({ votesCount });
 }
