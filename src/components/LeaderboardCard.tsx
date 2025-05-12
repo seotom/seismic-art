@@ -1,7 +1,7 @@
 // src/components/LeaderboardCard.tsx
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Medal } from "lucide-react";
+// import { Medal } from "lucide-react";
 import Image from "next/image";
 
 interface LeaderboardCardProps {
@@ -10,26 +10,30 @@ interface LeaderboardCardProps {
   title: string;
   username: string;
   votes: number;
-  imageUrl: string; // Добавляем imageUrl
+  imageUrl: string;
 }
 
 export default function LeaderboardCard({ rank, id, title, username, votes, imageUrl }: LeaderboardCardProps) {
-  // Определяем цвет и иконку для топ-3 на основе ранга
   const rankStyles = {
-    1: { color: "bg-yellow-500", icon: <Medal className="w-6 h-6 text-white" /> }, // Золото
-    2: { color: "bg-gray-400", icon: <Medal className="w-6 h-6 text-white" /> }, // Серебро
-    3: { color: "bg-amber-600", icon: <Medal className="w-6 h-6 text-white" /> }, // Бронза
+    // 1: { color: "bg-yellow-500", icon: <Medal className="w-6 h-6 text-white" /> },
+    // 2: { color: "bg-gray-400", icon: <Medal className="w-6 h-6 text-white" /> },
+    // 3: { color: "bg-amber-600", icon: <Medal className="w-6 h-6 text-white" /> }, 
+    1: { color: "bg-yellow-500" },
+    2: { color: "bg-gray-400" }, 
+    3: { color: "bg-amber-600" },
   };
 
-  const rankStyle = rankStyles[rank as keyof typeof rankStyles] || { color: "bg-zinc-200", icon: null };
+  const rankStyle = rankStyles[rank as keyof typeof rankStyles] || { color: "bg-gray-300", icon: null };
 
   return (
     <Card className="flex items-center p-4">
       <div className={`w-12 h-12 flex items-center justify-center rounded-full ${rankStyle.color} text-lg font-bold text-white mr-4`}>
-        {rankStyle.icon || rank}
+        {
+          // rankStyle.icon || rank
+          rank
+        }
       </div>
       <div className="flex items-center gap-6 flex-1">
-        {/* Превью изображения */}
         <a
           href={imageUrl}
           target="_blank"

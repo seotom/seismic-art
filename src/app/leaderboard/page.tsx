@@ -4,7 +4,6 @@ import LeaderboardCard from "@/components/LeaderboardCard";
 import { Layout } from "@/components/Layout";
 import { query } from "@/lib/db";
 
-// Интерфейс для данных из базы
 interface ArtworkRow {
   id: number;
   title: string;
@@ -51,10 +50,10 @@ export default async function LeaderboardPage() {
     })
   );
 
-  // Фильтруем арты, исключая те, у которых 0 голосов
+  // Filter the artefacts, excluding those with 0 votes
   const filteredArtworks = artworksWithVotes.filter((artwork) => artwork.votes > 0);
 
-  // Сортируем арты: сначала по убыванию голосов, при равных голосах — по id
+  // Sort the artefacts: first by descending votes, in case of equal votes - by id
   const sortedArtworks = filteredArtworks.sort((a, b) => {
     if (b.votes !== a.votes) {
       return b.votes - a.votes;
@@ -62,7 +61,7 @@ export default async function LeaderboardPage() {
     return a.id - b.id;
   });
 
-  // Присваиваем ранги: одинаковое число голосов → одинаковый ранг, плотное ранжирование
+  // Assigning ranks: same number of votes → same rank, tight ranking
   let currentRank = 1;
   let previousVotes = sortedArtworks[0]?.votes;
   const artworksWithRanks = sortedArtworks.map((artwork, index) => {
@@ -73,7 +72,7 @@ export default async function LeaderboardPage() {
     return { ...artwork, rank: currentRank };
   });
 
-  // Ограничиваем количество отображаемых работ до 30
+  // Limit the number of displayed works to 30
   const limitedArtworks = artworksWithRanks.slice(0, 30);
 
   return (
