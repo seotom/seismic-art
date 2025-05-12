@@ -189,7 +189,7 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
 
     const fileSizeMB = file.size / (1024 * 1024);
     if (fileSizeMB > 10) {
-      setError("File size exceeds 10 MB limit");
+      setError("File size exceeds 10 Mb limit");
       return;
     }
 
