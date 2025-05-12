@@ -188,8 +188,8 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
     }
 
     const fileSizeMB = file.size / (1024 * 1024);
-    if (fileSizeMB > 3) {
-      setError("File size exceeds 3 MB limit");
+    if (fileSizeMB > 10) {
+      setError("File size exceeds 10 MB limit");
       return;
     }
 
@@ -296,7 +296,7 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
             <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-5 italic">
               <ul>
                 <li className="mb-1">1. Make sure you're <u>not using AI</u> generation art</li>
-                <li className="mb-1">2. File size max. <u>3 Mb</u></li>
+                <li className="mb-1">2. File size max. <u>10 Mb</u></li>
                 <li className="mb-1">3. All submitted work will be checked <u>manually</u></li>
                 <li className="mb-1">
                   4. You can submit up to <u>{remainingUploads}</u> more artworks ({submittedCount} submitted out of {uploadLimit} for your role)
