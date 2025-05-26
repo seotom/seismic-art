@@ -1,4 +1,4 @@
-// src/components/AadminArtworksGrid.tsx
+// src/components/AdminArtworksGrid.tsx
 
 "use client";
 
@@ -17,7 +17,6 @@ import { Button } from "@/components/ui/button";
 import Image from "next/image";
 import { Artwork } from "@/lib/data";
 import { approveArtwork, deleteArtwork, hideArtwork, unhideArtwork } from "@/app/admin/actions";
-import { PER_PAGE } from "@/lib/constants";
 
 interface AdminArtworksGridProps {
   initialArtworks: Artwork[];
@@ -439,7 +438,7 @@ export function AdminArtworksGrid({
                     </Button>
                     <Button
                       size="sm"
-                      className={`text-white ${artwork.isLegend ? "bg-indigo-800 hover:bg-indigo-900" : "bg-indigo-600 hover:bg-indigo-700"}`}
+                      className={`text-white ${artwork.isLegend ? "bg-sky-900 hover:bg-sky-950" : "bg-sky-700 hover:bg-sky-800"}`}
                       onClick={() => handleSetLegend(artwork.id, !artwork.isLegend)}
                       disabled={isPending}
                     >
