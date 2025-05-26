@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 
 interface AdminSearchProps {
   initialSearchTerm: string;
-  statusCounts: { all: number; approved: number; hidden: number; pending: number };
+  statusCounts: { all: number; approved: number; hidden: number; pending: number; legends: number };
 }
 
 const filterOptions = [
@@ -18,6 +18,7 @@ const filterOptions = [
   { value: "approved", label: "Approved" },
   { value: "hidden", label: "Hidden" },
   { value: "pending", label: "Pending" },
+  { value: "legends", label: "Legends" }, // Новый фильтр
 ];
 
 export function AdminSearch({ initialSearchTerm, statusCounts }: AdminSearchProps) {

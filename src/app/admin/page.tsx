@@ -6,23 +6,12 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { AdminArtworksGrid } from "@/components/AdminArtworksGrid";
 import { AdminSearch } from "@/components/AdminSearch";
 import { LoadingOverlay } from "@/components/LoadingOverlay";
-import { Artwork } from "@/lib/data";
+import { Artwork, ArtworkRow } from "@/lib/data";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import ClientLogoutForm from "./ClientLogoutForm";
 import { ADMIN_DISCORD_IDS, ADMIN_PER_PAGE } from "@/lib/constants";
 import { query } from "@/lib/db";
-
-// Интерфейс для данных, возвращаемых из базы
-interface ArtworkRow {
-  id: number;
-  title: string;
-  description: string;
-  image_url: string;
-  username: string;
-  is_approved: boolean;
-  is_hidden: boolean;
-}
 
 export const revalidate = 0;
 
@@ -45,11 +34,12 @@ export default async function AdminPage({
   const perPage = ADMIN_PER_PAGE;
 
   // Параллельный подсчет статусов
-  const [allResult, approvedResult, hiddenResult, pendingResult] = await Promise.all([
+  const [allResult, approvedResult, hiddenResult, pendingResult, legendsResult] = await Promise.all([
     query("SELECT COUNT(*) FROM artworks", []),
     query("SELECT COUNT(*) FROM artworks WHERE is_approved = true AND is_hidden = false", []),
     query("SELECT COUNT(*) FROM artworks WHERE is_hidden = true", []),
     query("SELECT COUNT(*) FROM artworks WHERE is_approved = false AND is_hidden = false", []),
+    query("SELECT COUNT(*) FROM artworks WHERE is_legend = true", []), // Новый запрос для подсчёта легенд
   ]);
 
   const statusCounts = {
@@ -57,10 +47,11 @@ export default async function AdminPage({
     approved: parseInt(approvedResult.rows[0].count, 10) || 0,
     hidden: parseInt(hiddenResult.rows[0].count, 10) || 0,
     pending: parseInt(pendingResult.rows[0].count, 10) || 0,
+    legends: parseInt(legendsResult.rows[0].count, 10) || 0, // Добавляем количество легенд
   };
 
   let baseQuery = `
-    SELECT id, title, description, image_url, username, is_approved, is_hidden
+    SELECT id, title, description, image_url, username, is_approved, is_hidden, is_legend
     FROM artworks
   `;
   const queryParams: (string | number)[] = [];
@@ -85,6 +76,11 @@ export default async function AdminPage({
       baseQuery += queryParams.length
         ? ` AND is_approved = false AND is_hidden = false`
         : ` WHERE is_approved = false AND is_hidden = false`;
+      break;
+    case "legends":
+      baseQuery += queryParams.length
+        ? ` AND is_legend = true`
+        : ` WHERE is_legend = true`;
       break;
     case "all":
     default:
@@ -111,6 +107,7 @@ export default async function AdminPage({
     username: artwork.username,
     isApproved: artwork.is_approved,
     isHidden: artwork.is_hidden,
+    isLegend: artwork.is_legend,
   }));
 
   const totalPages = Math.ceil(count / perPage);

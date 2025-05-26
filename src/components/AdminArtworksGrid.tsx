@@ -1,8 +1,8 @@
-// src/components/AdminArtworksGrid.tsx
+// src/components/AadminArtworksGrid.tsx
 
 "use client";
 
-import { EyeOff, Eye, Trash2, ShieldCheck  } from "lucide-react";
+import { EyeOff, Eye, Trash2, ShieldCheck, Star, StarOff } from "lucide-react";
 import { useState, useTransition, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -133,6 +133,35 @@ export function AdminArtworksGrid({
     }
   };
 
+  const handleGroupSetLegend = async (setLegend: boolean) => {
+    if (selectedIds.length === 0) return;
+    const action = setLegend ? "select as legends" : "remove from legends";
+    if (confirm(`Are you sure you want to ${action} ${selectedIds.length} artworks?`)) {
+      startTransition(async () => {
+        try {
+          const response = await fetch("/api/set-legend", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ids: selectedIds, setLegend }),
+          });
+
+          if (!response.ok) {
+            const result = await response.json();
+            throw new Error(result.error || `Failed to ${action}`);
+          }
+
+          const updatedArtworks = await approveArtwork(selectedIds[0]); // Используем approveArtwork для обновления списка
+          setArtworks(applyFilter(updatedArtworks));
+          setSelectedIds([]);
+          router.refresh();
+        } catch (error) {
+          console.error(`Error ${action} artworks:`, error);
+          alert(`Failed to ${action} artworks`);
+        }
+      });
+    }
+  };
+
   // Индивидуальные действия
   const handleApprove = async (id: number) => {
     if (confirm("Are you sure you want to approve this artwork?")) {
@@ -194,13 +223,41 @@ export function AdminArtworksGrid({
     }
   };
 
+  const handleSetLegend = async (id: number, setLegend: boolean) => {
+    const action = setLegend ? "select as legend" : "remove from legends";
+    if (confirm(`Are you sure you want to ${action} this artwork?`)) {
+      startTransition(async () => {
+        try {
+          const response = await fetch("/api/set-legend", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ids: [id], setLegend }),
+          });
+
+          if (!response.ok) {
+            const result = await response.json();
+            throw new Error(result.error || `Failed to ${action}`);
+          }
+
+          const updatedArtworks = await approveArtwork(id);
+          setArtworks(applyFilter(updatedArtworks));
+          router.refresh();
+        } catch (error) {
+          console.error(`Error ${action} artwork:`, error);
+          alert(`Failed to ${action} artwork`);
+        }
+      });
+    }
+  };
+
   const selectedArtworks = artworks.filter((art) => selectedIds.includes(art.id));
   const canApprove = selectedArtworks.some((art) => !art.isApproved);
   const canHide = selectedArtworks.some((art) => art.isApproved && !art.isHidden);
   const canUnhide = selectedArtworks.some((art) => art.isHidden);
   const canDelete = selectedIds.length > 0;
+  const canSetLegend = selectedArtworks.some((art) => !art.isLegend);
+  const canRemoveLegend = selectedArtworks.some((art) => art.isLegend);
 
-  // Переключение страниц
   const handlePageChange = (newPage: number) => {
     startTransition(() => {
       const url = new URLSearchParams(window.location.search);
@@ -241,6 +298,26 @@ export function AdminArtworksGrid({
             >
               <Eye className="w-4 h-4" />
               Show Selected ({selectedIds.length})
+            </Button>
+          )}
+          {canSetLegend && (
+            <Button
+              onClick={() => handleGroupSetLegend(true)}
+              disabled={isPending}
+              className="w-full md:w-auto bg-purple-600 text-white hover:bg-purple-700"
+            >
+              <Star className="w-4 h-4" />
+              Select as Legend ({selectedIds.length})
+            </Button>
+          )}
+          {canRemoveLegend && (
+            <Button
+              onClick={() => handleGroupSetLegend(false)}
+              disabled={isPending}
+              className="w-full md:w-auto bg-purple-800 text-white hover:bg-purple-900"
+            >
+              <Star className="w-4 h-4" />
+              Remove from Legends ({selectedIds.length})
             </Button>
           )}
           {canDelete && (
@@ -314,9 +391,10 @@ export function AdminArtworksGrid({
                   <div className="mb-4">By {artwork.username}</div>
                   <div className="font-bold">
                     Status: {artwork.isApproved ? "Approved" : "Pending"}{" "}
-                    {artwork.isHidden && "(Hidden)"}
+                    {artwork.isHidden && "(Hidden)"}{" "}
+                    {artwork.isLegend && "(Legend)"}
                   </div>
-                  <div className="flex gap-2 mt-2">
+                  <div className="flex gap-2 mt-2 flex-wrap">
                     {!artwork.isApproved && (
                       <Button
                         size="sm"
@@ -359,13 +437,25 @@ export function AdminArtworksGrid({
                       <Trash2 className="w-4 h-4" /> 
                       Delete
                     </Button>
+                    <Button
+                      size="sm"
+                      className={`text-white ${artwork.isLegend ? "bg-indigo-800 hover:bg-indigo-900" : "bg-indigo-600 hover:bg-indigo-700"}`}
+                      onClick={() => handleSetLegend(artwork.id, !artwork.isLegend)}
+                      disabled={isPending}
+                    >
+                      {artwork.isLegend ? (
+                        <StarOff className="w-4 h-4" />
+                      ) : (
+                        <Star className="w-4 h-4" />
+                      )}
+                      {artwork.isLegend ? "Remove from Legends" : "Select as Legend"}
+                    </Button>
                   </div>
                 </CardFooter>
               </Card>
             ))}
           </section>
 
-          {/* Пагинация */}
           <div className="mt-12 pt-12 border-t border-zinc-200 dark:border-zinc-800 flex justify-center items-center gap-4">
             <Button
               onClick={() => handlePageChange(currentPage - 1)}

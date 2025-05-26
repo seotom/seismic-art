@@ -110,6 +110,7 @@ export async function POST(request: NextRequest) {
       username: insertResult.rows[0].username,
       isApproved: insertResult.rows[0].is_approved,
       isHidden: insertResult.rows[0].is_hidden,
+      isLegend: insertResult.rows[0].is_legend,
     };
 
     return NextResponse.json({

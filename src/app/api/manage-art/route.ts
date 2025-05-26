@@ -15,6 +15,7 @@ interface ArtworkRow {
   username: string;
   is_approved: boolean;
   is_hidden: boolean;
+  is_legend: boolean;
 }
 
 export async function GET() {
@@ -31,6 +32,7 @@ export async function GET() {
       username: artwork.username,
       isApproved: artwork.is_approved,
       isHidden: artwork.is_hidden,
+      isLegend: artwork.is_legend,
     }));
     return NextResponse.json(artworks);
   } catch (error) {
@@ -59,6 +61,7 @@ export async function PUT(request: NextRequest) {
       username: artwork.username,
       isApproved: artwork.is_approved,
       isHidden: artwork.is_hidden,
+      isLegend: artwork.is_legend,
     }));
 
     return NextResponse.json({ message: "Artwork approved", updatedArtworks });
@@ -111,6 +114,7 @@ export async function DELETE(request: NextRequest) {
       username: artwork.username,
       isApproved: artwork.is_approved,
       isHidden: artwork.is_hidden,
+      isLegend: artwork.is_legend,
     }));
 
     return NextResponse.json({ message: "Artwork deleted", updatedArtworks });

@@ -16,9 +16,10 @@ interface ArtworkCardProps {
   image: string;
   username: string;
   votes?: number;
+  hideVoting?: boolean; // Новый пропс для скрытия голосования
 }
 
-export function ArtworkCard({ id, title, description, image, username }: ArtworkCardProps) {
+export function ArtworkCard({ id, title, description, image, username, hideVoting = false }: ArtworkCardProps) {
   const [votes, setVotes] = useState(0);
   const [hasVoted, setHasVoted] = useState(false);
   const [hasVotingRole, setHasVotingRole] = useState(false);
@@ -247,7 +248,7 @@ export function ArtworkCard({ id, title, description, image, username }: Artwork
       <CardFooter className="text-xs text-zinc-500 italic">
         By {username}
       </CardFooter>
-      {isAuthenticated ? (
+      {!hideVoting && isAuthenticated ? (
         <div className="px-6 pb-4 flex justify-between items-center">
           <div className="flex items-center gap-3">
             {hasVotingRole && (
@@ -295,21 +296,23 @@ export function ArtworkCard({ id, title, description, image, username }: Artwork
           </div>
         </div>
       ) : (
-        <div className="px-6 pb-4 flex justify-between items-center">
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-zinc-400">{votes} votes</span>
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <HelpCircle className="w-4 h-4 text-zinc-400 cursor-pointer" />
-                </TooltipTrigger>
-                <TooltipContent>
-                  <p>Only members with at least Magnitude 2.0 can vote</p>
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
+        !hideVoting && (
+          <div className="px-6 pb-4 flex justify-between items-center">
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-zinc-400">{votes} votes</span>
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <HelpCircle className="w-4 h-4 text-zinc-400 cursor-pointer" />
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>Only members with at least Magnitude 2.0 can vote</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            </div>
           </div>
-        </div>
+        )
       )}
       {error && (
         <div className="px-6 pb-2 text-red-600 dark:text-red-400 text-xs">{error}</div>

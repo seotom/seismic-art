@@ -15,6 +15,7 @@ interface ArtworkRow {
   username: string;
   is_approved: boolean;
   is_hidden: boolean;
+  is_legend: boolean;
 }
 
 export const revalidate = 0;
@@ -62,6 +63,7 @@ export default async function Home({
     username: artwork.username,
     isApproved: artwork.is_approved,
     isHidden: artwork.is_hidden,
+    isLegend: artwork.is_legend,
   }));
 
   const totalPages = Math.ceil(count / perPage);

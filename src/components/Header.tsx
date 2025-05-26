@@ -111,6 +111,9 @@ export function Header() {
 
           <div className="flex flex-col md:flex-row items-center gap-4 w-full md:w-auto">
             <nav className="w-full md:w-auto flex flex-col md:flex-row items-center gap-6">
+              <Link href="/legends" className="text-sm font-medium underline decoration-dotted hover:decoration-solid w-full md:w-auto text-center">
+                Legends
+              </Link>
               <Link href="/leaderboard" className="text-sm font-medium underline decoration-dotted hover:decoration-solid w-full md:w-auto text-center">
                 Leaderboard
               </Link>

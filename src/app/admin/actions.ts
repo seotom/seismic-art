@@ -17,11 +17,12 @@ interface ArtworkRow {
   username: string;
   is_approved: boolean;
   is_hidden: boolean;
+  is_legend: boolean;
 }
 
 async function fetchAllArtworks() {
   const result = await query(
-    `SELECT id, title, description, image_url, username, is_approved, is_hidden
+    `SELECT id, title, description, image_url, username, is_approved, is_hidden, is_legend
      FROM artworks
      ORDER BY id DESC`,
     []
@@ -35,6 +36,7 @@ async function fetchAllArtworks() {
     username: artwork.username,
     isApproved: artwork.is_approved,
     isHidden: artwork.is_hidden,
+    isLegend: artwork.is_legend,
   }));
 }
 
