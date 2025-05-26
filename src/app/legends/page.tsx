@@ -1,4 +1,4 @@
-// src/app/legends-corner/page.tsx
+// src/app/legends/page.tsx
 
 import { query } from "@/lib/db";
 import { ArtworkCard } from "@/components/ArtworkCard";
@@ -10,6 +10,8 @@ async function getLegendaryArtworks(): Promise<Artwork[]> {
     "SELECT id, title, description, image_url, username, is_approved, is_hidden, is_legend FROM artworks WHERE is_legend = true AND is_hidden = false ORDER BY id DESC",
     []
   );
+
+  console.log("Raw query result:", result.rows); // Логируем сырой результат
 
   return (result.rows || []).map((artwork: ArtworkRow) => ({
     id: artwork.id,
@@ -25,6 +27,8 @@ async function getLegendaryArtworks(): Promise<Artwork[]> {
 
 export default async function LegendsCornerPage() {
   const artworks = await getLegendaryArtworks();
+
+  console.log("Mapped artworks:", artworks); // Логируем преобразованные данные
 
   return (
     <Layout>
@@ -52,7 +56,7 @@ export default async function LegendsCornerPage() {
                     description={artwork.description}
                     image={artwork.image}
                     username={artwork.username}
-                    hideVoting={true} // Скрываем голосование
+                    hideVoting={true}
                     />
                 ))}
                 </section>
