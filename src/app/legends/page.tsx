@@ -5,13 +5,21 @@ import { ArtworkCard } from "@/components/ArtworkCard";
 import { Layout } from "@/components/Layout";
 import { Artwork, ArtworkRow } from "@/lib/data";
 
+export const revalidate = 0;
+
+export const headers = () => {
+  return {
+    'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
+    'Pragma': 'no-cache',
+    'Expires': '0',
+  };
+};
+
 async function getLegendaryArtworks(): Promise<Artwork[]> {
   const result = await query(
     "SELECT id, title, description, image_url, username, is_approved, is_hidden, is_legend FROM artworks WHERE is_legend = true AND is_hidden = false ORDER BY id DESC",
     []
   );
-
-  console.log("Raw query result:", result.rows); // Логируем сырой результат
 
   return (result.rows || []).map((artwork: ArtworkRow) => ({
     id: artwork.id,
@@ -27,8 +35,6 @@ async function getLegendaryArtworks(): Promise<Artwork[]> {
 
 export default async function LegendsCornerPage() {
   const artworks = await getLegendaryArtworks();
-
-  console.log("Mapped artworks:", artworks); // Логируем преобразованные данные
 
   return (
     <Layout>
