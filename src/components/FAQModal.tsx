@@ -1,4 +1,4 @@
-// scr/components/FAQMOdal.tsx
+// src/components/FAQMOdal.tsx
 
 "use client";
 
@@ -70,9 +70,15 @@ export function FAQModal({ isOpen, onClose }: FAQModalProps) {
             </ul>
           </div>
           <div>
-            <h3 className="font-semibold mb-2 underline decoration-solid">What about leaderboard?</h3>
+            <h3 className="font-semibold mb-2 underline decoration-solid">What about Leaderboard?</h3>
             <p className="text-zinc-600 dark:text-zinc-400 text-sm">
               The leaderboard is formed based on the total number of votes. This leaderboard is reset at certain time intervals, your votes and afterload rights are also reset at certain time intervals.
+            </p>
+          </div>
+          <div>
+            <h3 className="font-semibold mb-2 underline decoration-solid">What is Legends?</h3>
+            <p className="text-zinc-600 dark:text-zinc-400 text-sm">
+              Legends page is a special section showcasing community-recognized artworks marked as legends by admins. These arts are selected for their exceptional quality and significance.
             </p>
           </div>
         </div>
