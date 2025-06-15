@@ -31,23 +31,25 @@ export function FAQModal({ isOpen, onClose }: FAQModalProps) {
           <div>
             <h3 className="font-semibold mb-2 underline decoration-solid">Who can submit art (and how many)?</h3>
             <p className="text-zinc-600 dark:text-zinc-400 text-sm">
-              Only members with the at least Magnitude 3.0 role. There are limits on the number of uploaded arts:
+              Only members with the at least Magnitude 1.0 role. There are limits on the number of uploaded arts:
             </p>
             <ul className="ms-6 mt-4 mb-4 text-sm text-zinc-600 dark:text-zinc-400 list-disc">
-              <li className="mb-1">Magnitude 3.0 - 2 arts</li>
+              <li className="mb-1">Magnitude 1.0 - 1 art</li>
+              <li className="mb-1">Magnitude 2.0 - 2 arts</li>
+              <li className="mb-1">Magnitude 3.0 - 3 arts</li>
               <li className="mb-1">Magnitude 4.0 - 4 arts</li>
-              <li className="mb-1">Magnitude 5.0 - 8 arts</li>
-              <li className="mb-1">Magnitude 6.0 - 10 arts</li>
-              <li className="mb-1">Magnitude 7.0 - 12 arts</li>
-              <li className="mb-1">Magnitude 8.0 - 14 arts</li>
-              <li className="mb-1">Magnitude 9.0 - 16 arts</li>
+              <li className="mb-1">Magnitude 5.0 - 5 arts</li>
+              <li className="mb-1">Magnitude 6.0 - 6 arts</li>
+              <li className="mb-1">Magnitude 7.0 - 7 arts</li>
+              <li className="mb-1">Magnitude 8.0 - 8 arts</li>
+              <li className="mb-1">Magnitude 9.0 - 9 arts</li>
             </ul>
             <p className="text-zinc-600 dark:text-zinc-400 text-sm">Submit your best, favorite arts. The ones you think are worthy of being published in the Seismic Art Hall of Fame.</p>
           </div>
           <div>
             <h3 className="font-semibold mb-2 underline decoration-solid">Who's gonna check my arts?</h3>
             <p className="text-zinc-600 dark:text-zinc-400 text-sm">
-              Leaders and moderators will check and decide whether to publish artwork. This is not the place for AI art, so please do not use it in your artwork. We are incredibly appreciative of handwork arts.
+              Moderators will check and decide whether to publish artwork. This is not the place for AI art, so please do not use it in your artwork. We are incredibly appreciative of handwork arts.
             </p>
           </div>
           <div>
@@ -79,6 +81,12 @@ export function FAQModal({ isOpen, onClose }: FAQModalProps) {
             <h3 className="font-semibold mb-2 underline decoration-solid">What is Legends?</h3>
             <p className="text-zinc-600 dark:text-zinc-400 text-sm">
               Legends page is a special section showcasing community-recognized artworks marked as legends by admins. These arts are selected for their exceptional quality and significance.
+            </p>
+          </div>
+          <div>
+            <h3 className="font-semibold mb-2 underline decoration-solid">I have a question, where can I ask?</h3>
+            <p className="text-zinc-600 dark:text-zinc-400 text-sm">
+              Just join Seismic Discord and ask your question: <a className="underline" href="https://discord.com/invite/seismic" target="_blank">https://discord.com/invite/seismic</a>
             </p>
           </div>
         </div>

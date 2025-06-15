@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 import { 
   SEISMIC_GUILD_ID,
   ADMIN_DISCORD_IDS,
+  MAGNITUDE_1_ROLE_ID,
   MAGNITUDE_2_ROLE_ID,
   MAGNITUDE_3_ROLE_ID,
   MAGNITUDE_4_ROLE_ID,
@@ -35,13 +36,15 @@ const ROLE_MAP: { [key: string]: string } = {
 
 // Лимиты загрузки артов на основе роли
 const ART_UPLOAD_LIMITS: { [key: string]: number } = {
-  "Magnitude 3.0": 2,
+  "Magnitude 1.0": 1,
+  "Magnitude 2.0": 2,
+  "Magnitude 3.0": 3,
   "Magnitude 4.0": 4,
-  "Magnitude 5.0": 8,
-  "Magnitude 6.0": 10,
-  "Magnitude 7.0": 12,
-  "Magnitude 8.0": 14,
-  "Magnitude 9.0": 16,
+  "Magnitude 5.0": 5,
+  "Magnitude 6.0": 6,
+  "Magnitude 7.0": 7,
+  "Magnitude 8.0": 8,
+  "Magnitude 9.0": 9,
 };
 
 // Лимиты голосования на основе роли (Magnitude 1.0 исключен)
@@ -155,6 +158,8 @@ export async function GET(request: NextRequest) {
 
         // Проверяем роли для возможности загрузки артов
         if (
+          memberData.roles.includes(MAGNITUDE_1_ROLE_ID) ||
+          memberData.roles.includes(MAGNITUDE_2_ROLE_ID) ||
           memberData.roles.includes(MAGNITUDE_3_ROLE_ID) ||
           memberData.roles.includes(MAGNITUDE_4_ROLE_ID) ||
           memberData.roles.includes(MAGNITUDE_5_ROLE_ID) ||
@@ -228,6 +233,8 @@ export async function GET(request: NextRequest) {
 
           // Проверяем роли для возможности загрузки артов
           if (
+            botMemberData.roles.includes(MAGNITUDE_1_ROLE_ID) ||
+            botMemberData.roles.includes(MAGNITUDE_2_ROLE_ID) ||
             botMemberData.roles.includes(MAGNITUDE_3_ROLE_ID) ||
             botMemberData.roles.includes(MAGNITUDE_4_ROLE_ID) ||
             botMemberData.roles.includes(MAGNITUDE_5_ROLE_ID) ||

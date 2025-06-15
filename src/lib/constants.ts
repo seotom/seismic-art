@@ -9,6 +9,7 @@ export const ADMIN_DISCORD_IDS = process.env.ADMIN_DISCORD_IDS
   ? process.env.ADMIN_DISCORD_IDS.split(",")
   : [];
 export const SEISMIC_GUILD_ID = process.env.SEISMIC_GUILD_ID;
+export const MAGNITUDE_1_ROLE_ID = process.env.MAGNITUDE_1_ROLE_ID;
 export const MAGNITUDE_2_ROLE_ID = process.env.MAGNITUDE_2_ROLE_ID;
 export const MAGNITUDE_3_ROLE_ID = process.env.MAGNITUDE_3_ROLE_ID;
 export const MAGNITUDE_4_ROLE_ID = process.env.MAGNITUDE_4_ROLE_ID;

@@ -134,7 +134,7 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
 
         if (username && !hasRole) {
           setError(
-            "You need the 'Magnitude 3.0' or higher role to submit art. Join the Seismic server and react to the message in #welcome to get the role."
+            "You need the 'Magnitude 1.0' or higher role to submit art. Join the Seismic server and react to the message in #welcome to get the role."
           );
         } else {
           setError(null);
@@ -178,7 +178,7 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
 
     if (!hasArtSubmissionRole) {
       setError(
-        "You need the 'Magnitude 3.0' or higher role to submit art. Join the Seismic server and react to the message in #welcome to get the role."
+        "You need the 'Magnitude 1.0' or higher role to submit art. Join the Seismic server and react to the message in #welcome to get the role."
       );
       return;
     }
