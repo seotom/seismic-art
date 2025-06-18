@@ -183,7 +183,7 @@ export function ArtworkCard({ id, title, description, image, username, created_a
   const displayDate = (() => {
     if (!created_at) return "N/A";
     const date = new Date(created_at);
-    date.setHours(date.getHours()- 3);
+    date.setHours(date.getHours()- 7);
     return isNaN(date.getTime()) ? "N/A" : date.toLocaleString("en-GB", {
       timeZone: "Asia/Novosibirsk",
       day: "2-digit",

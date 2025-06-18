@@ -444,7 +444,7 @@ export function AdminArtworksGrid({
                   <div>
                   <span className="font-bold">Uploaded (UTC):</span> {(() => {
                     const date = new Date(artwork.createdAt);
-                    date.setHours(date.getHours()- 3);
+                    date.setHours(date.getHours()- 7);
                     return date.toLocaleString("en-GB", {
                       timeZone: "Asia/Novosibirsk",
                       day: "2-digit",
