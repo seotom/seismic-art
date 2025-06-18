@@ -51,7 +51,7 @@ export default async function AdminPage({
   };
 
   let baseQuery = `
-    SELECT id, title, description, image_url, username, is_approved, is_hidden, is_legend
+    SELECT id, title, description, image_url, username, is_approved, is_hidden, is_legend, created_at
     FROM artworks
   `;
   const queryParams: (string | number)[] = [];
@@ -108,6 +108,7 @@ export default async function AdminPage({
     isApproved: artwork.is_approved,
     isHidden: artwork.is_hidden,
     isLegend: artwork.is_legend,
+    createdAt: artwork.created_at, // Добавляем маппинг created_at
   }));
 
   const totalPages = Math.ceil(count / perPage);

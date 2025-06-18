@@ -16,6 +16,7 @@ interface ArtworkRow {
   is_approved: boolean;
   is_hidden: boolean;
   is_legend: boolean;
+  created_at: string | null; // Позволяем null
 }
 
 export const revalidate = 0;
@@ -32,7 +33,7 @@ export default async function Home({
 
   // Запрос одобренных и не скрытых артов с поиском и пагинацией
   let baseQuery = `
-    SELECT id, title, description, image_url, username, is_approved, is_hidden
+    SELECT id, title, description, image_url, username, is_approved, is_hidden, is_legend, created_at
     FROM artworks
     WHERE is_approved = true AND is_hidden = false
   `;
@@ -64,6 +65,7 @@ export default async function Home({
     isApproved: artwork.is_approved,
     isHidden: artwork.is_hidden,
     isLegend: artwork.is_legend,
+    createdAt: artwork.created_at || "", // По умолчанию пустая строка, если null
   }));
 
   const totalPages = Math.ceil(count / perPage);

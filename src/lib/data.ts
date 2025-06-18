@@ -12,6 +12,7 @@ export interface ArtworkRow {
   is_approved: boolean;
   is_hidden: boolean;
   is_legend: boolean;
+  created_at: string;
 }
 
 export interface Artwork {
@@ -23,12 +24,13 @@ export interface Artwork {
   isApproved: boolean;
   isHidden: boolean;
   isLegend: boolean;
+  createdAt: string;
 }
 
 export async function getArtworks(): Promise<Artwork[]> {
   try {
     const result = await query(
-      `SELECT id, title, description, image_url, username, is_approved, is_hidden, is_legend
+      `SELECT id, title, description, image_url, username, is_approved, is_hidden, is_legend, created_at
        FROM artworks
        WHERE is_approved = true AND is_hidden = false
        ORDER BY id DESC`,
@@ -44,6 +46,7 @@ export async function getArtworks(): Promise<Artwork[]> {
       isApproved: artwork.is_approved,
       isHidden: artwork.is_hidden,
       isLegend: artwork.is_legend,
+      createdAt: artwork.created_at,
     }));
   } catch (error) {
     console.error("Error reading artworks:", error);

@@ -111,6 +111,7 @@ export async function POST(request: NextRequest) {
       isApproved: insertResult.rows[0].is_approved,
       isHidden: insertResult.rows[0].is_hidden,
       isLegend: insertResult.rows[0].is_legend,
+      createdAt: insertResult.rows[0].created_at,
     };
 
     return NextResponse.json({

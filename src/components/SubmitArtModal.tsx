@@ -355,7 +355,7 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
                     htmlFor="description"
                     className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1"
                   >
-                    Short Art Description
+                    Short Art Description ({description.length}/80 characters)
                   </label>
                   <Textarea
                     id="description"
@@ -364,6 +364,7 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
                     placeholder="Describe your art briefly"
                     className="w-full border border-zinc-300 dark:border-zinc-600"
                     disabled={isSubmitting}
+                    maxLength={80}
                   />
                 </div>
                 <div>
@@ -376,7 +377,7 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
                   <Input
                     id="discordUsername"
                     type="text"
-                    value={discordUsername}
+                    value={discordUsername || ""}
                     disabled
                     className="w-full border border-zinc-300 dark:border-zinc-600"
                   />

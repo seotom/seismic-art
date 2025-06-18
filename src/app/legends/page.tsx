@@ -22,6 +22,7 @@ async function getLegendaryArtworks(): Promise<Artwork[]> {
     isApproved: artwork.is_approved,
     isHidden: artwork.is_hidden,
     isLegend: artwork.is_legend,
+    createdAt: artwork.created_at,
   }));
 }
 
@@ -54,6 +55,7 @@ export default async function LegendsCornerPage() {
                     description={artwork.description}
                     image={artwork.image}
                     username={artwork.username}
+                    created_at={artwork.createdAt}
                     hideVoting={true}
                     />
                 ))}

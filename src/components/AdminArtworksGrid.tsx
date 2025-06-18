@@ -70,7 +70,12 @@ export function AdminArtworksGrid({
       startTransition(async () => {
         try {
           const updatedArtworks = await approveArtwork(selectedIds);
-          setArtworks(applyFilter(updatedArtworks));
+          // Убедимся, что updatedArtworks содержит createdAt
+          const updatedWithCreatedAt = updatedArtworks.map((art) => ({
+            ...art,
+            createdAt: art.createdAt || artworks.find((a) => a.id === art.id)?.createdAt || "",
+          }));
+          setArtworks(applyFilter(updatedWithCreatedAt));
           setSelectedIds([]);
           router.refresh();
         } catch (error) {
@@ -87,7 +92,12 @@ export function AdminArtworksGrid({
       startTransition(async () => {
         try {
           const updatedArtworks = await deleteArtwork(selectedIds);
-          setArtworks(applyFilter(updatedArtworks));
+          // Убедимся, что updatedArtworks содержит createdAt
+          const updatedWithCreatedAt = updatedArtworks.map((art) => ({
+            ...art,
+            createdAt: art.createdAt || artworks.find((a) => a.id === art.id)?.createdAt || "",
+          }));
+          setArtworks(applyFilter(updatedWithCreatedAt));
           setSelectedIds([]);
           router.refresh();
         } catch (error) {
@@ -104,7 +114,12 @@ export function AdminArtworksGrid({
       startTransition(async () => {
         try {
           const updatedArtworks = await hideArtwork(selectedIds);
-          setArtworks(applyFilter(updatedArtworks));
+          // Убедимся, что updatedArtworks содержит createdAt
+          const updatedWithCreatedAt = updatedArtworks.map((art) => ({
+            ...art,
+            createdAt: art.createdAt || artworks.find((a) => a.id === art.id)?.createdAt || "",
+          }));
+          setArtworks(applyFilter(updatedWithCreatedAt));
           setSelectedIds([]);
           router.refresh();
         } catch (error) {
@@ -121,7 +136,12 @@ export function AdminArtworksGrid({
       startTransition(async () => {
         try {
           const updatedArtworks = await unhideArtwork(selectedIds);
-          setArtworks(applyFilter(updatedArtworks));
+          // Убедимся, что updatedArtworks содержит createdAt
+          const updatedWithCreatedAt = updatedArtworks.map((art) => ({
+            ...art,
+            createdAt: art.createdAt || artworks.find((a) => a.id === art.id)?.createdAt || "",
+          }));
+          setArtworks(applyFilter(updatedWithCreatedAt));
           setSelectedIds([]);
           router.refresh();
         } catch (error) {
@@ -149,7 +169,10 @@ export function AdminArtworksGrid({
             throw new Error(result.error || `Failed to ${action}`);
           }
 
-          const updatedArtworks = await approveArtwork(selectedIds[0]); // Используем approveArtwork для обновления списка
+          // Предполагаем, что обновление не возвращает полный список, используем существующие данные
+          const updatedArtworks = artworks.map((art) =>
+            selectedIds.includes(art.id) ? { ...art, isLegend: setLegend } : art
+          );
           setArtworks(applyFilter(updatedArtworks));
           setSelectedIds([]);
           router.refresh();
@@ -167,7 +190,12 @@ export function AdminArtworksGrid({
       startTransition(async () => {
         try {
           const updatedArtworks = await approveArtwork(id);
-          setArtworks(applyFilter(updatedArtworks));
+          // Убедимся, что updatedArtworks содержит createdAt
+          const updatedWithCreatedAt = updatedArtworks.map((art) => ({
+            ...art,
+            createdAt: art.createdAt || artworks.find((a) => a.id === art.id)?.createdAt || "",
+          }));
+          setArtworks(applyFilter(updatedWithCreatedAt));
           router.refresh();
         } catch (error) {
           console.error("Error approving artwork:", error);
@@ -182,7 +210,12 @@ export function AdminArtworksGrid({
       startTransition(async () => {
         try {
           const updatedArtworks = await deleteArtwork(id);
-          setArtworks(applyFilter(updatedArtworks));
+          // Убедимся, что updatedArtworks содержит createdAt
+          const updatedWithCreatedAt = updatedArtworks.map((art) => ({
+            ...art,
+            createdAt: art.createdAt || artworks.find((a) => a.id === art.id)?.createdAt || "",
+          }));
+          setArtworks(applyFilter(updatedWithCreatedAt));
           router.refresh();
         } catch (error) {
           console.error("Error deleting artwork:", error);
@@ -197,7 +230,12 @@ export function AdminArtworksGrid({
       startTransition(async () => {
         try {
           const updatedArtworks = await hideArtwork(id);
-          setArtworks(applyFilter(updatedArtworks));
+          // Убедимся, что updatedArtworks содержит createdAt
+          const updatedWithCreatedAt = updatedArtworks.map((art) => ({
+            ...art,
+            createdAt: art.createdAt || artworks.find((a) => a.id === art.id)?.createdAt || "",
+          }));
+          setArtworks(applyFilter(updatedWithCreatedAt));
           router.refresh();
         } catch (error) {
           console.error("Error hiding artwork:", error);
@@ -212,7 +250,12 @@ export function AdminArtworksGrid({
       startTransition(async () => {
         try {
           const updatedArtworks = await unhideArtwork(id);
-          setArtworks(applyFilter(updatedArtworks));
+          // Убедимся, что updatedArtworks содержит createdAt
+          const updatedWithCreatedAt = updatedArtworks.map((art) => ({
+            ...art,
+            createdAt: art.createdAt || artworks.find((a) => a.id === art.id)?.createdAt || "",
+          }));
+          setArtworks(applyFilter(updatedWithCreatedAt));
           router.refresh();
         } catch (error) {
           console.error("Error unhiding artwork:", error);
@@ -238,7 +281,10 @@ export function AdminArtworksGrid({
             throw new Error(result.error || `Failed to ${action}`);
           }
 
-          const updatedArtworks = await approveArtwork(id);
+          // Обновляем локально, сохраняя createdAt
+          const updatedArtworks = artworks.map((art) =>
+            art.id === id ? { ...art, isLegend: setLegend } : art
+          );
           setArtworks(applyFilter(updatedArtworks));
           router.refresh();
         } catch (error) {
@@ -387,13 +433,31 @@ export function AdminArtworksGrid({
                   </CardDescription>
                 </CardContent>
                 <CardFooter className="text-xs text-zinc-500 italic flex flex-col items-start gap-2">
-                  <div className="mb-4">By {artwork.username}</div>
-                  <div className="font-bold">
+                  <div className="mb-3">
+                    <span className="font-bold">By</span> {artwork.username}
+                  </div>
+                  <div className="font-bold mb-3">
                     Status: {artwork.isApproved ? "Approved" : "Pending"}{" "}
                     {artwork.isHidden && "(Hidden)"}{" "}
                     {artwork.isLegend && "(Legend)"}
                   </div>
-                  <div className="flex gap-2 mt-2 flex-wrap">
+                  <div>
+                  <span className="font-bold">Uploaded (UTC):</span> {(() => {
+                    const date = new Date(artwork.createdAt);
+                    date.setHours(date.getHours()- 3);
+                    return date.toLocaleString("en-GB", {
+                      timeZone: "Asia/Novosibirsk",
+                      day: "2-digit",
+                      month: "2-digit",
+                      year: "numeric",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                      second: "2-digit",
+                      hour12: false, // 24-часовой формат
+                    });
+                  })()}
+                </div>
+                  <div className="flex gap-2 mt-3 flex-wrap">
                     {!artwork.isApproved && (
                       <Button
                         size="sm"
