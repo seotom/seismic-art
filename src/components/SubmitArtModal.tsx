@@ -352,9 +352,7 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
                   {preview && (
                     <div className="mt-3">
                       <p className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">Art preview:</p>
-                      <a href={preview} target="_blank">
                         <img src={preview} alt="Artwork Preview" className="max-w-[100px] max-h-[100px] mt-1" />
-                      </a>
                     </div>
                   )}
                 </div>
