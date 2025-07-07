@@ -33,13 +33,12 @@ export default async function AdminPage({
   const page = parseInt(resolvedSearchParams.page || "1", 10) || 1;
   const perPage = ADMIN_PER_PAGE;
 
-  // Параллельный подсчет статусов
   const [allResult, approvedResult, hiddenResult, pendingResult, legendsResult] = await Promise.all([
     query("SELECT COUNT(*) FROM artworks", []),
     query("SELECT COUNT(*) FROM artworks WHERE is_approved = true AND is_hidden = false", []),
     query("SELECT COUNT(*) FROM artworks WHERE is_hidden = true", []),
     query("SELECT COUNT(*) FROM artworks WHERE is_approved = false AND is_hidden = false", []),
-    query("SELECT COUNT(*) FROM artworks WHERE is_legend = true", []), // Новый запрос для подсчёта легенд
+    query("SELECT COUNT(*) FROM artworks WHERE is_legend = true", []),
   ]);
 
   const statusCounts = {
@@ -47,7 +46,7 @@ export default async function AdminPage({
     approved: parseInt(approvedResult.rows[0].count, 10) || 0,
     hidden: parseInt(hiddenResult.rows[0].count, 10) || 0,
     pending: parseInt(pendingResult.rows[0].count, 10) || 0,
-    legends: parseInt(legendsResult.rows[0].count, 10) || 0, // Добавляем количество легенд
+    legends: parseInt(legendsResult.rows[0].count, 10) || 0,
   };
 
   let baseQuery = `
@@ -87,12 +86,10 @@ export default async function AdminPage({
       break;
   }
 
-  // Подсчёт общего количества записей
   const countQuery = `SELECT COUNT(*) FROM (${baseQuery}) AS subquery`;
   const countResult = await query(countQuery, queryParams);
   const count = parseInt(countResult.rows[0].count, 10) || 0;
 
-  // Пагинация
   baseQuery += ` ORDER BY id DESC LIMIT $${queryParams.length + 1} OFFSET $${queryParams.length + 2}`;
   queryParams.push(perPage, (page - 1) * perPage);
 
@@ -108,7 +105,7 @@ export default async function AdminPage({
     isApproved: artwork.is_approved,
     isHidden: artwork.is_hidden,
     isLegend: artwork.is_legend,
-    createdAt: artwork.created_at, // Добавляем маппинг created_at
+    createdAt: artwork.created_at,
   }));
 
   const totalPages = Math.ceil(count / perPage);

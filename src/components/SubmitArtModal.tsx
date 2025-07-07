@@ -26,6 +26,7 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [preview, setPreview] = useState<string | null>(null); // Состояние для предпросмотра
 
   const SEISMIC_SERVER_INVITE = "https://discord.gg/your-seismic-server"; // Замени на реальную ссылку
 
@@ -151,6 +152,7 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
   useEffect(() => {
     if (!isOpen) {
       setFile(null);
+      setPreview(null); // Сброс предпросмотра
       setArtName("");
       setDescription("");
       setDiscordUsername(null);
@@ -164,6 +166,21 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
       setIsLoading(true);
     }
   }, [isOpen]);
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const selectedFile = e.target.files?.[0];
+    if (selectedFile) {
+      setFile(selectedFile);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setPreview(reader.result as string);
+      };
+      reader.readAsDataURL(selectedFile);
+    } else {
+      setFile(null);
+      setPreview(null);
+    }
+  };
 
   const handleLoginWithDiscord = () => {
     window.location.href = "/api/auth/discord";
@@ -225,6 +242,7 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
 
       setIsSubmitted(true);
       setFile(null);
+      setPreview(null); // Сброс предпросмотра после успешной загрузки
       setArtName("");
       setDescription("");
       setError(null);
@@ -255,7 +273,7 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
       style={{ opacity: isOpen ? 1 : 0 }}
     >
       <div
-        className={`bg-white dark:bg-zinc-800 p-6 rounded-lg shadow-lg w-full max-w-md transform transition-all duration-300 ${
+        className={`bg-white dark:bg-zinc-800 p-6 rounded-lg shadow-lg w-full max-w-md transform transition-all duration-300 overflow-y-auto max-h-[96vh] ${
           isOpen ? "translate-y-0 opacity-100" : "-translate-y-10 opacity-0"
         }`}
         style={{ transform: isOpen ? "translateY(0)" : "translateY(-2.5rem)", opacity: isOpen ? 1 : 0 }}
@@ -321,24 +339,31 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
                     htmlFor="file"
                     className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1"
                   >
-                    Upload your art
+                    Upload your art:
                   </label>
                   <Input
                     id="file"
                     type="file"
                     accept="image/*"
-                    onChange={(e) => setFile(e.target.files?.[0] || null)}
+                    onChange={handleFileChange}
                     className="w-full border border-zinc-300 dark:border-zinc-600"
                     disabled={isSubmitting}
-                    value={file ? undefined : ""}
                   />
+                  {preview && (
+                    <div className="mt-3">
+                      <p className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">Art preview:</p>
+                      <a href={preview} target="_blank">
+                        <img src={preview} alt="Artwork Preview" className="max-w-[100px] max-h-[100px] mt-1" />
+                      </a>
+                    </div>
+                  )}
                 </div>
                 <div>
                   <label
                     htmlFor="artName"
                     className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1"
                   >
-                    Art name
+                    Art name:
                   </label>
                   <Input
                     id="artName"
@@ -355,7 +380,7 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
                     htmlFor="description"
                     className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1"
                   >
-                    Short Art Description ({description.length}/80 characters)
+                    Short Art Description ({description.length}/70 characters):
                   </label>
                   <Textarea
                     id="description"
@@ -364,7 +389,7 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
                     placeholder="Describe your art briefly"
                     className="w-full border border-zinc-300 dark:border-zinc-600"
                     disabled={isSubmitting}
-                    maxLength={80}
+                    maxLength={70}
                   />
                 </div>
                 <div>
@@ -372,7 +397,7 @@ export function SubmitArtModal({ isOpen, onClose }: SubmitArtModalProps) {
                     htmlFor="discordUsername"
                     className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1"
                   >
-                    Discord Username
+                    Discord Username:
                   </label>
                   <Input
                     id="discordUsername"

@@ -8,6 +8,7 @@ import { ArtworkCard } from "@/components/ArtworkCard";
 import { SearchBar } from "@/components/SearchBar";
 import { Artwork } from "@/lib/data";
 import { Button } from "@/components/ui/button";
+import Link from "next/link";
 
 interface ArtworksGridProps {
   initialArtworks: Artwork[];
@@ -43,9 +44,34 @@ export function ArtworksGrid({
     startTransition(() => {
       const url = new URLSearchParams(window.location.search);
       url.set("page", newPage.toString());
-      router.push(`/?${url.toString()}`);
+      router.push(`/?${url.toString()}`, { scroll: false });
     });
   };
+
+  // Логика для отображения страниц
+  const siblingCount = 3; // 3 страницы слева и справа от текущей для 7 видимых страниц
+  let startPage = 1;
+  let endPage = Math.min(5, totalPages); // Для первой страницы — первые 5
+
+  if (currentPage > 1) {
+    startPage = Math.max(1, currentPage - 3);
+    endPage = Math.min(totalPages, currentPage + 3);
+    if (endPage - startPage < 6) {
+      if (currentPage < totalPages - 3) {
+        endPage = Math.min(totalPages, startPage + 6);
+      } else {
+        startPage = Math.max(1, endPage - 6);
+      }
+    }
+  }
+
+  if (currentPage === totalPages && totalPages > 5) {
+    startPage = Math.max(1, totalPages - 8); // Последние 9 страниц
+    endPage = totalPages;
+  }
+
+  const hasLeftEllipsis = startPage > 1;
+  const hasRightEllipsis = endPage < totalPages;
 
   return (
     <>
@@ -77,24 +103,27 @@ export function ArtworksGrid({
           </section>
 
           {/* Пагинация */}
-          <div className="mt-12 py-12 border-t border-zinc-300 dark:border-zinc-800 flex justify-center items-center gap-4">
-            <Button
-              onClick={() => handlePageChange(currentPage - 1)}
-              disabled={isPending || currentPage === 1}
-              variant="outline"
-            >
-              Previous
-            </Button>
-            <span>
-              Page {currentPage} of {totalPages} {isPending && "(Loading...)"}
-            </span>
-            <Button
-              onClick={() => handlePageChange(currentPage + 1)}
-              disabled={isPending || currentPage === totalPages}
-              variant="outline"
-            >
-              Next
-            </Button>
+          <div className="mt-12 py-12 border-t border-zinc-300 dark:border-zinc-800 flex justify-center items-center gap-3">
+            {startPage > 1 && (
+              <Link href={`/?page=1${searchTerm ? `&search=${encodeURIComponent(searchTerm)}` : ""}`} className="text-stone-600 hover:underline">
+                1
+              </Link>
+            )}
+            {hasLeftEllipsis && <span className="px-3">...</span>}
+            {Array.from({ length: endPage - startPage + 1 }, (_, i) => startPage + i).map((page) => (
+              <span
+                key={page}
+                className={page === currentPage ? "font-bold text-black dark:text-white" : "text-stone-600 hover:underline"}
+              >
+                {page === currentPage ? page : <Link href={`/?page=${page}${searchTerm ? `&search=${encodeURIComponent(searchTerm)}` : ""}`}>{page}</Link>}
+              </span>
+            ))}
+            {hasRightEllipsis && <span className="px-3">...</span>}
+            {endPage < totalPages && (
+              <Link href={`/?page=${totalPages}${searchTerm ? `&search=${encodeURIComponent(searchTerm)}` : ""}`} className="text-stone-600 hover:underline">
+                {totalPages}
+              </Link>
+            )}
           </div>
         </>
       )}

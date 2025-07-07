@@ -2,7 +2,7 @@
 
 "use client";
 
-import { EyeOff, Eye, Trash2, ShieldCheck, Star, StarOff } from "lucide-react";
+import { EyeOff, Eye, Trash2, ShieldCheck, Star, StarOff, SquareMousePointer } from "lucide-react";
 import { useState, useTransition, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import Image from "next/image";
 import { Artwork } from "@/lib/data";
 import { approveArtwork, deleteArtwork, hideArtwork, unhideArtwork } from "@/app/admin/actions";
+import Link from "next/link";
 
 interface AdminArtworksGridProps {
   initialArtworks: Artwork[];
@@ -63,14 +64,17 @@ export function AdminArtworksGrid({
     );
   };
 
-  // Групповые действия
+  const toggleSelectAll = () => {
+    const allIds = artworks.map((art) => art.id);
+    setSelectedIds((prev) => (prev.length === allIds.length ? [] : allIds));
+  };
+
   const handleGroupApprove = async () => {
     if (selectedIds.length === 0) return;
     if (confirm(`Are you sure you want to approve ${selectedIds.length} artworks?`)) {
       startTransition(async () => {
         try {
           const updatedArtworks = await approveArtwork(selectedIds);
-          // Убедимся, что updatedArtworks содержит createdAt
           const updatedWithCreatedAt = updatedArtworks.map((art) => ({
             ...art,
             createdAt: art.createdAt || artworks.find((a) => a.id === art.id)?.createdAt || "",
@@ -92,7 +96,6 @@ export function AdminArtworksGrid({
       startTransition(async () => {
         try {
           const updatedArtworks = await deleteArtwork(selectedIds);
-          // Убедимся, что updatedArtworks содержит createdAt
           const updatedWithCreatedAt = updatedArtworks.map((art) => ({
             ...art,
             createdAt: art.createdAt || artworks.find((a) => a.id === art.id)?.createdAt || "",
@@ -114,7 +117,6 @@ export function AdminArtworksGrid({
       startTransition(async () => {
         try {
           const updatedArtworks = await hideArtwork(selectedIds);
-          // Убедимся, что updatedArtworks содержит createdAt
           const updatedWithCreatedAt = updatedArtworks.map((art) => ({
             ...art,
             createdAt: art.createdAt || artworks.find((a) => a.id === art.id)?.createdAt || "",
@@ -136,7 +138,6 @@ export function AdminArtworksGrid({
       startTransition(async () => {
         try {
           const updatedArtworks = await unhideArtwork(selectedIds);
-          // Убедимся, что updatedArtworks содержит createdAt
           const updatedWithCreatedAt = updatedArtworks.map((art) => ({
             ...art,
             createdAt: art.createdAt || artworks.find((a) => a.id === art.id)?.createdAt || "",
@@ -169,7 +170,6 @@ export function AdminArtworksGrid({
             throw new Error(result.error || `Failed to ${action}`);
           }
 
-          // Предполагаем, что обновление не возвращает полный список, используем существующие данные
           const updatedArtworks = artworks.map((art) =>
             selectedIds.includes(art.id) ? { ...art, isLegend: setLegend } : art
           );
@@ -184,13 +184,11 @@ export function AdminArtworksGrid({
     }
   };
 
-  // Индивидуальные действия
   const handleApprove = async (id: number) => {
     if (confirm("Are you sure you want to approve this artwork?")) {
       startTransition(async () => {
         try {
           const updatedArtworks = await approveArtwork(id);
-          // Убедимся, что updatedArtworks содержит createdAt
           const updatedWithCreatedAt = updatedArtworks.map((art) => ({
             ...art,
             createdAt: art.createdAt || artworks.find((a) => a.id === art.id)?.createdAt || "",
@@ -210,7 +208,6 @@ export function AdminArtworksGrid({
       startTransition(async () => {
         try {
           const updatedArtworks = await deleteArtwork(id);
-          // Убедимся, что updatedArtworks содержит createdAt
           const updatedWithCreatedAt = updatedArtworks.map((art) => ({
             ...art,
             createdAt: art.createdAt || artworks.find((a) => a.id === art.id)?.createdAt || "",
@@ -230,7 +227,6 @@ export function AdminArtworksGrid({
       startTransition(async () => {
         try {
           const updatedArtworks = await hideArtwork(id);
-          // Убедимся, что updatedArtworks содержит createdAt
           const updatedWithCreatedAt = updatedArtworks.map((art) => ({
             ...art,
             createdAt: art.createdAt || artworks.find((a) => a.id === art.id)?.createdAt || "",
@@ -250,7 +246,6 @@ export function AdminArtworksGrid({
       startTransition(async () => {
         try {
           const updatedArtworks = await unhideArtwork(id);
-          // Убедимся, что updatedArtworks содержит createdAt
           const updatedWithCreatedAt = updatedArtworks.map((art) => ({
             ...art,
             createdAt: art.createdAt || artworks.find((a) => a.id === art.id)?.createdAt || "",
@@ -281,7 +276,6 @@ export function AdminArtworksGrid({
             throw new Error(result.error || `Failed to ${action}`);
           }
 
-          // Обновляем локально, сохраняя createdAt
           const updatedArtworks = artworks.map((art) =>
             art.id === id ? { ...art, isLegend: setLegend } : art
           );
@@ -311,8 +305,45 @@ export function AdminArtworksGrid({
     });
   };
 
+  const allSelected = selectedIds.length === artworks.length;
+
+  // Логика для отображения страниц
+  const siblingCount = 3; // 3 страницы слева и справа от текущей для 7 видимых страниц
+  let startPage = 1;
+  let endPage = Math.min(5, totalPages); // Для первой страницы — первые 5
+
+  if (currentPage > 1) {
+    startPage = Math.max(1, currentPage - 3);
+    endPage = Math.min(totalPages, currentPage + 3);
+    if (endPage - startPage < 6) {
+      if (currentPage < totalPages - 3) {
+        endPage = Math.min(totalPages, startPage + 6);
+      } else {
+        startPage = Math.max(1, endPage - 6);
+      }
+    }
+  }
+
+  if (currentPage === totalPages && totalPages > 5) {
+    startPage = Math.max(1, totalPages - 8); // Последние 9 страниц
+    endPage = totalPages;
+  }
+
+  const hasLeftEllipsis = startPage > 1;
+  const hasRightEllipsis = endPage < totalPages;
+
   return (
     <>
+      <div className="flex justify-center mb-9">
+        <Button
+          onClick={toggleSelectAll}
+          className="w-full md:w-auto bg-blue-600 text-white hover:bg-blue-700"
+          disabled={isPending || artworks.length === 0}
+        >
+          <SquareMousePointer className="w-4 h-4" />
+          {allSelected ? "Unselect All Arts in 1 Click" : "Select All Arts in 1 Click"}
+        </Button>
+      </div>
       {selectedIds.length > 0 && (
         <div className="mb-6 flex flex-col md:flex-row gap-2 justify-center top-0 z-10 bg-zinc-100 dark:bg-zinc-900 pb-4 px-4">
           {canApprove && (
@@ -378,7 +409,6 @@ export function AdminArtworksGrid({
           )}
         </div>
       )}
-
       {artworks.length === 0 ? (
         <div className="text-center py-12">
           <h2 className="text-2xl font-semibold mb-2">No artworks found</h2>
@@ -442,21 +472,12 @@ export function AdminArtworksGrid({
                     {artwork.isLegend && "(Legend)"}
                   </div>
                   <div>
-                  <span className="font-bold">Uploaded (UTC):</span> {(() => {
-                    const date = new Date(artwork.createdAt);
-                    date.setHours(date.getHours()- 7);
-                    return date.toLocaleString("en-GB", {
-                      timeZone: "Asia/Novosibirsk",
-                      day: "2-digit",
-                      month: "2-digit",
-                      year: "numeric",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                      second: "2-digit",
-                      hour12: false, // 24-часовой формат
-                    });
-                  })()}
-                </div>
+                    <span className="font-bold">Uploaded (UTC):</span> {(() => {
+                      const date = new Date(artwork.createdAt);
+                      date.setHours(date.getHours() - 3);
+                      return date.toLocaleString("en-US", { timeZone: "Asia/Novosibirsk" });
+                    })()}
+                  </div>
                   <div className="flex gap-2 mt-3 flex-wrap">
                     {!artwork.isApproved && (
                       <Button
@@ -497,7 +518,7 @@ export function AdminArtworksGrid({
                       onClick={() => handleDelete(artwork.id)}
                       disabled={isPending}
                     >
-                      <Trash2 className="w-4 h-4" /> 
+                      <Trash2 className="w-4 h-4" />
                       Delete
                     </Button>
                     <Button
@@ -519,24 +540,27 @@ export function AdminArtworksGrid({
             ))}
           </section>
 
-          <div className="mt-12 pt-12 border-t border-zinc-200 dark:border-zinc-800 flex justify-center items-center gap-4">
-            <Button
-              onClick={() => handlePageChange(currentPage - 1)}
-              disabled={isPending || currentPage === 1}
-              variant="outline"
-            >
-              Previous
-            </Button>
-            <span>
-              Page {currentPage} of {totalPages} {isPending && "(Loading...)"}
-            </span>
-            <Button
-              onClick={() => handlePageChange(currentPage + 1)}
-              disabled={isPending || currentPage === totalPages}
-              variant="outline"
-            >
-              Next
-            </Button>
+          <div className="mt-12 pt-12 border-t border-zinc-200 dark:border-zinc-800 flex justify-center items-center gap-3">
+            {startPage > 1 && (
+              <Link href={`/admin?page=1`} className="text-stone-600 hover:underline">
+                1
+              </Link>
+            )}
+            {hasLeftEllipsis && <span className="px-3">...</span>}
+            {Array.from({ length: endPage - startPage + 1 }, (_, i) => startPage + i).map((page) => (
+              <span
+                key={page}
+                className={page === currentPage ? "font-bold text-black dark:text-white" : "text-stone-600 hover:underline"}
+              >
+                {page === currentPage ? page : <Link href={`/admin?page=${page}`}>{page}</Link>}
+              </span>
+            ))}
+            {hasRightEllipsis && <span className="px-3">...</span>}
+            {endPage < totalPages && (
+              <Link href={`/admin?page=${totalPages}`} className="text-stone-600 hover:underline">
+                {totalPages}
+              </Link>
+            )}
           </div>
         </>
       )}

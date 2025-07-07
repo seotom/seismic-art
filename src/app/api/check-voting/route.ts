@@ -1,3 +1,5 @@
+// src/app/api/check-voting/route.ts
+
 import { NextRequest, NextResponse } from "next/server";
 import { query } from "@/lib/db";
 

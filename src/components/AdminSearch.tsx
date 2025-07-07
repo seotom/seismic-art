@@ -63,7 +63,7 @@ export function AdminSearch({ initialSearchTerm, statusCounts }: AdminSearchProp
   return (
     <>
       <LoadingOverlay isLoading={isPending} />
-      <div className="max-w-md mx-auto mb-12">
+      <div className="max-w-md mx-auto mb-8">
         <SearchBar searchTerm={searchTerm} onSearchChange={handleSearchChange} />
         <div className="flex flex-col md:flex-row gap-2 mt-4 justify-center">
           {filterOptions.map((option) => (
