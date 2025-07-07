@@ -48,6 +48,9 @@ export function ArtworksGrid({
     });
   };
 
+  // Фильтрация для исключения легенд
+  const filteredArtworks = initialArtworks.filter((artwork) => !artwork.isLegend);
+
   // Логика для отображения страниц
   const siblingCount = 3; // 3 страницы слева и справа от текущей для 7 видимых страниц
   let startPage = 1;
@@ -79,17 +82,17 @@ export function ArtworksGrid({
         <SearchBar searchTerm={searchTerm} onSearchChange={handleSearchChange} />
       </div>
 
-      {initialArtworks.length === 0 ? (
+      {filteredArtworks.length === 0 ? (
         <div className="text-center py-12 border-t border-zinc-300 dark:border-zinc-800">
-          <h2 className="text-2xl font-semibold mb-2">There is no approved arts yet</h2>
+          <h2 className="text-2xl font-semibold mb-2">There is no approved arts for now</h2>
           <p className="text-zinc-600 dark:text-zinc-400">
-            But they'll be here very soon. Stay tuned 😏
+            But they'll be here soon. Stay tuned for new contest 😏
           </p>
         </div>
       ) : (
         <>
           <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {initialArtworks.map((artwork) => (
+            {filteredArtworks.map((artwork) => (
               <ArtworkCard
                 key={artwork.id}
                 id={artwork.id}
@@ -97,12 +100,11 @@ export function ArtworksGrid({
                 description={artwork.description}
                 image={artwork.image}
                 username={artwork.username}
-                created_at={artwork.createdAt} // Добавляем created_at
+                created_at={artwork.createdAt}
               />
             ))}
           </section>
 
-          {/* Пагинация */}
           <div className="mt-12 py-12 border-t border-zinc-300 dark:border-zinc-800 flex justify-center items-center gap-3">
             {startPage > 1 && (
               <Link href={`/?page=1${searchTerm ? `&search=${encodeURIComponent(searchTerm)}` : ""}`} className="text-stone-600 hover:underline">
