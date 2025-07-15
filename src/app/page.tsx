@@ -31,11 +31,11 @@ export default async function Home({
   const page = parseInt(resolvedSearchParams.page || "1", 10) || 1;
   const perPage = HOME_PER_PAGE;
 
-  // Запрос одобренных и не скрытых артов с поиском и пагинацией
+  // Запрос одобренных и не скрытых артов с поиском и пагинацией, исключая легенды
   let baseQuery = `
     SELECT id, title, description, image_url, username, is_approved, is_hidden, is_legend, created_at
     FROM artworks
-    WHERE is_approved = true AND is_hidden = false
+    WHERE is_approved = true AND is_hidden = false AND is_legend = false
   `;
   const queryParams: (string | number)[] = [];
 
@@ -50,7 +50,7 @@ export default async function Home({
   const count = parseInt(countResult.rows[0].count, 10) || 0;
 
   // Пагинация
-  baseQuery += ` ORDER BY id DESC LIMIT $${queryParams.length + 1} OFFSET $${queryParams.length + 2}`;
+  baseQuery += ` ORDER BY id ASC LIMIT $${queryParams.length + 1} OFFSET $${queryParams.length + 2}`;
   queryParams.push(perPage, (page - 1) * perPage);
 
   const artworksResult = await query(baseQuery, queryParams);
