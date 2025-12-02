@@ -11,7 +11,8 @@ import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import ClientLogoutForm from "./ClientLogoutForm";
 import { ADMIN_DISCORD_IDS, ADMIN_PER_PAGE } from "@/lib/constants";
-import { query } from "@/lib/db";
+import { supabaseAdmin } from "@/lib/db";
+import AdminPageClient from "./AdminPageClient";
 
 export const revalidate = 0;
 
@@ -33,68 +34,103 @@ export default async function AdminPage({
   const page = parseInt(resolvedSearchParams.page || "1", 10) || 1;
   const perPage = ADMIN_PER_PAGE;
 
-  const [allResult, approvedResult, hiddenResult, pendingResult, legendsResult] = await Promise.all([
-    query("SELECT COUNT(*) FROM artworks", []),
-    query("SELECT COUNT(*) FROM artworks WHERE is_approved = true AND is_hidden = false", []),
-    query("SELECT COUNT(*) FROM artworks WHERE is_hidden = true", []),
-    query("SELECT COUNT(*) FROM artworks WHERE is_approved = false AND is_hidden = false", []),
-    query("SELECT COUNT(*) FROM artworks WHERE is_legend = true", []),
+  // Получаем счетчики для разных статусов
+  const [allCount, approvedCount, hiddenCount, pendingCount, legendsCount] = await Promise.all([
+    supabaseAdmin.from("artworks").select("*", { count: "exact", head: true }),
+    supabaseAdmin
+      .from("artworks")
+      .select("*", { count: "exact", head: true })
+      .eq("is_approved", true)
+      .eq("is_hidden", false),
+    supabaseAdmin.from("artworks").select("*", { count: "exact", head: true }).eq("is_hidden", true),
+    supabaseAdmin
+      .from("artworks")
+      .select("*", { count: "exact", head: true })
+      .eq("is_approved", false)
+      .eq("is_hidden", false),
+    supabaseAdmin.from("artworks").select("*", { count: "exact", head: true }).eq("is_legend", true),
   ]);
 
   const statusCounts = {
-    all: parseInt(allResult.rows[0].count, 10) || 0,
-    approved: parseInt(approvedResult.rows[0].count, 10) || 0,
-    hidden: parseInt(hiddenResult.rows[0].count, 10) || 0,
-    pending: parseInt(pendingResult.rows[0].count, 10) || 0,
-    legends: parseInt(legendsResult.rows[0].count, 10) || 0,
+    all: allCount.count || 0,
+    approved: approvedCount.count || 0,
+    hidden: hiddenCount.count || 0,
+    pending: pendingCount.count || 0,
+    legends: legendsCount.count || 0,
   };
 
-  let baseQuery = `
-    SELECT id, title, description, image_url, username, is_approved, is_hidden, is_legend, created_at
-    FROM artworks
-  `;
-  const queryParams: (string | number)[] = [];
+  // Строим запрос для артов
+  let query = supabaseAdmin.from("artworks").select("*", { count: "exact" });
 
-  if (searchTerm) {
-    baseQuery += ` WHERE (title ILIKE $1 OR description ILIKE $2 OR username ILIKE $3)`;
-    queryParams.push(`%${searchTerm}%`, `%${searchTerm}%`, `%${searchTerm}%`);
-  }
-
+  // Применяем фильтры
   switch (filter.toLowerCase()) {
     case "approved":
-      baseQuery += queryParams.length
-        ? ` AND is_approved = true AND is_hidden = false`
-        : ` WHERE is_approved = true AND is_hidden = false`;
+      query = query.eq("is_approved", true).eq("is_hidden", false);
       break;
     case "hidden":
-      baseQuery += queryParams.length
-        ? ` AND is_hidden = true`
-        : ` WHERE is_hidden = true`;
+      query = query.eq("is_hidden", true);
       break;
     case "pending":
-      baseQuery += queryParams.length
-        ? ` AND is_approved = false AND is_hidden = false`
-        : ` WHERE is_approved = false AND is_hidden = false`;
+      query = query.eq("is_approved", false).eq("is_hidden", false);
       break;
     case "legends":
-      baseQuery += queryParams.length
-        ? ` AND is_legend = true`
-        : ` WHERE is_legend = true`;
+      query = query.eq("is_legend", true);
       break;
     case "all":
     default:
       break;
   }
 
-  const countQuery = `SELECT COUNT(*) FROM (${baseQuery}) AS subquery`;
-  const countResult = await query(countQuery, queryParams);
-  const count = parseInt(countResult.rows[0].count, 10) || 0;
+  // Добавляем поиск
+  if (searchTerm) {
+    query = query.or(`title.ilike.%${searchTerm}%,description.ilike.%${searchTerm}%,username.ilike.%${searchTerm}%`);
+  }
 
-  baseQuery += ` ORDER BY id DESC LIMIT $${queryParams.length + 1} OFFSET $${queryParams.length + 2}`;
-  queryParams.push(perPage, (page - 1) * perPage);
+  // Получаем общее количество
+  const { count, error: countError } = await query;
 
-  const artworksResult = await query(baseQuery, queryParams);
-  const artworks = artworksResult.rows;
+  if (countError) {
+    console.error("Error counting artworks:", countError);
+  }
+
+  const totalCount = count || 0;
+
+  // Получаем данные с пагинацией
+  let dataQuery = supabaseAdmin
+    .from("artworks")
+    .select("id, title, description, image_url, username, x_post_url, is_approved, is_hidden, is_legend, created_at")
+    .order("id", { ascending: false })
+    .range((page - 1) * perPage, page * perPage - 1);
+
+  // Применяем те же фильтры
+  switch (filter.toLowerCase()) {
+    case "approved":
+      dataQuery = dataQuery.eq("is_approved", true).eq("is_hidden", false);
+      break;
+    case "hidden":
+      dataQuery = dataQuery.eq("is_hidden", true);
+      break;
+    case "pending":
+      dataQuery = dataQuery.eq("is_approved", false).eq("is_hidden", false);
+      break;
+    case "legends":
+      dataQuery = dataQuery.eq("is_legend", true);
+      break;
+    case "all":
+    default:
+      break;
+  }
+
+  // Добавляем поиск
+  if (searchTerm) {
+    dataQuery = dataQuery.or(`title.ilike.%${searchTerm}%,description.ilike.%${searchTerm}%,username.ilike.%${searchTerm}%`);
+  }
+
+  const { data: artworks, error: artworksError } = await dataQuery;
+
+  if (artworksError) {
+    console.error("Error fetching artworks:", artworksError);
+  }
 
   const mappedArtworks: Artwork[] = (artworks || []).map((artwork: ArtworkRow) => ({
     id: artwork.id,
@@ -102,13 +138,14 @@ export default async function AdminPage({
     description: artwork.description,
     image: artwork.image_url,
     username: artwork.username,
+    xPostUrl: artwork.x_post_url,
     isApproved: artwork.is_approved,
     isHidden: artwork.is_hidden,
     isLegend: artwork.is_legend,
     createdAt: artwork.created_at,
   }));
 
-  const totalPages = Math.ceil(count / perPage);
+  const totalPages = Math.ceil(totalCount / perPage);
 
   return (
     <div className="min-h-screen bg-zinc-100 dark:bg-zinc-900 relative">
@@ -141,6 +178,7 @@ export default async function AdminPage({
         <p className="text-base text-center text-zinc-700 dark:text-zinc-300 mb-8">
           Be very careful when moderating arts from members!
         </p>
+        <AdminPageClient />
         <AdminSearch initialSearchTerm={searchTerm} statusCounts={statusCounts} />
         <AdminArtworksGrid
           initialArtworks={mappedArtworks}

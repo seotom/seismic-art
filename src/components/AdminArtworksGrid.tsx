@@ -376,7 +376,8 @@ export function AdminArtworksGrid({
               Show Selected ({selectedIds.length})
             </Button>
           )}
-          {canSetLegend && (
+          {/* Закомментировано - функционал Legends отключен */}
+          {/* {canSetLegend && (
             <Button
               onClick={() => handleGroupSetLegend(true)}
               disabled={isPending}
@@ -395,7 +396,7 @@ export function AdminArtworksGrid({
               <Star className="w-4 h-4" />
               Remove from Legends ({selectedIds.length})
             </Button>
-          )}
+          )} */}
           {canDelete && (
             <Button
               onClick={handleGroupDelete}
@@ -418,7 +419,7 @@ export function AdminArtworksGrid({
         </div>
       ) : (
         <>
-          <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {artworks.map((artwork) => (
               <Card
                 key={artwork.id}
@@ -521,7 +522,8 @@ export function AdminArtworksGrid({
                       <Trash2 className="w-4 h-4" />
                       Delete
                     </Button>
-                    <Button
+                    {/* Закомментировано - функционал Legends отключен */}
+                    {/* <Button
                       size="sm"
                       className={`text-white ${artwork.isLegend ? "bg-sky-900 hover:bg-sky-950" : "bg-sky-700 hover:bg-sky-800"}`}
                       onClick={() => handleSetLegend(artwork.id, !artwork.isLegend)}
@@ -533,7 +535,7 @@ export function AdminArtworksGrid({
                         <Star className="w-4 h-4" />
                       )}
                       {artwork.isLegend ? "Remove from Legends" : "Select as Legend"}
-                    </Button>
+                    </Button> */}
                   </div>
                 </CardFooter>
               </Card>

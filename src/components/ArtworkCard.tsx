@@ -2,12 +2,14 @@
 
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState } from "react";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import Image from "next/image";
-import { ExternalLink, ArrowUp, ArrowDown, HelpCircle } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip";
+import { ExternalLink } from "lucide-react";
+// Закомментировано - иконки для голосования больше не используются
+// import { ArrowUp, ArrowDown, HelpCircle } from "lucide-react";
+// import { Button } from "@/components/ui/button";
+// import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip";
 
 interface ArtworkCardProps {
   id: number;
@@ -15,175 +17,178 @@ interface ArtworkCardProps {
   description: string;
   image: string;
   username: string;
+  xPostUrl?: string | null;
   created_at: string; // Время загрузки из базы
   hideVoting?: boolean;
 }
 
-export function ArtworkCard({ id, title, description, image, username, created_at, hideVoting = false }: ArtworkCardProps) {
-  const [votes, setVotes] = useState(0);
-  const [hasVoted, setHasVoted] = useState(false);
-  const [hasVotingRole, setHasVotingRole] = useState(false);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [isVoting, setIsVoting] = useState(false);
-  const [isUnvoting, setIsUnvoting] = useState(false);
-  const [voteLimit, setVoteLimit] = useState<number>(0);
-  const [currentVotes, setCurrentVotes] = useState<number>(0);
-  const [votingEnabled, setVotingEnabled] = useState<boolean | null>(null);
+export function ArtworkCard({ id, title, description, image, username, xPostUrl, created_at, hideVoting = true }: ArtworkCardProps) {
+  // Закомментировано - функционал голосования отключен
+  // const [votes, setVotes] = useState(0);
+  // const [hasVoted, setHasVoted] = useState(false);
+  // const [hasVotingRole, setHasVotingRole] = useState(false);
+  // const [isAuthenticated, setIsAuthenticated] = useState(false);
+  // const [error, setError] = useState<string | null>(null);
+  // const [isVoting, setIsVoting] = useState(false);
+  // const [isUnvoting, setIsUnvoting] = useState(false);
+  // const [voteLimit, setVoteLimit] = useState<number>(0);
+  // const [currentVotes, setCurrentVotes] = useState<number>(0);
+  // const [votingEnabled, setVotingEnabled] = useState<boolean | null>(null);
 
-  const fetchVotes = useCallback(async () => {
-    try {
-      const response = await fetch(`/api/vote-art?artworkId=${id}`);
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Failed to fetch votes");
-      setVotes(result.votes);
-    } catch (error) {
-      console.error("Error fetching votes:", error);
-      setVotes(0);
-    }
-  }, [id]);
+  // Закомментировано - функции для работы с голосованием
+  // const fetchVotes = useCallback(async () => {
+  //   try {
+  //     const response = await fetch(`/api/vote-art?artworkId=${id}`);
+  //     const result = await response.json();
+  //     if (!response.ok) throw new Error(result.error || "Failed to fetch votes");
+  //     setVotes(result.votes);
+  //   } catch (error) {
+  //     console.error("Error fetching votes:", error);
+  //     setVotes(0);
+  //   }
+  // }, [id]);
 
-  const updateVoteCount = useCallback(async () => {
-    try {
-      const response = await fetch("/api/update-vote-count", { method: "POST" });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Failed to update vote count");
-      setCurrentVotes(result.voteCount ?? 0);
-      setVoteLimit(result.vote_limit ?? 0);
-      return result.voteCount;
-    } catch (error) {
-      console.error("Error updating vote count:", error);
-      setCurrentVotes(0);
-      setVoteLimit(0);
-      return null;
-    }
-  }, []);
+  // const updateVoteCount = useCallback(async () => {
+  //   try {
+  //     const response = await fetch("/api/update-vote-count", { method: "POST" });
+  //     const result = await response.json();
+  //     if (!response.ok) throw new Error(result.error || "Failed to update vote count");
+  //     setCurrentVotes(result.voteCount ?? 0);
+  //     setVoteLimit(result.vote_limit ?? 0);
+  //     return result.voteCount;
+  //   } catch (error) {
+  //     console.error("Error updating vote count:", error);
+  //     setCurrentVotes(0);
+  //     setVoteLimit(0);
+  //     return null;
+  //   }
+  // }, []);
 
-  const checkAuthStatus = useCallback(async () => {
-    const cookies = document.cookie;
-    const discordId = cookies.split("; ").find((row) => row.startsWith("discord_id="))?.split("=")[1];
-    const hasVotingRoleCookie = cookies.split("; ").find((row) => row.startsWith("has_voting_role="))?.split("=")[1];
+  // const checkAuthStatus = useCallback(async () => {
+  //   const cookies = document.cookie;
+  //   const discordId = cookies.split("; ").find((row) => row.startsWith("discord_id="))?.split("=")[1];
+  //   const hasVotingRoleCookie = cookies.split("; ").find((row) => row.startsWith("has_voting_role="))?.split("=")[1];
 
-    setIsAuthenticated(!!discordId);
-    setHasVotingRole(hasVotingRoleCookie === "true");
+  //   setIsAuthenticated(!!discordId);
+  //   setHasVotingRole(hasVotingRoleCookie === "true");
 
-    if (discordId) {
-      await updateVoteCount();
-      try {
-        const response = await fetch(`/api/check-vote?artworkId=${id}`);
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.error || "Failed to check vote");
-        setHasVoted(result.hasVoted);
-      } catch (error) {
-        console.error("Error checking vote status:", error);
-        setHasVoted(false);
-      }
-    } else {
-      setHasVotingRole(false);
-      setHasVoted(false);
-      setCurrentVotes(0);
-      setVoteLimit(0);
-    }
+  //   if (discordId) {
+  //     await updateVoteCount();
+  //     try {
+  //       const response = await fetch(`/api/check-vote?artworkId=${id}`);
+  //       const result = await response.json();
+  //       if (!response.ok) throw new Error(result.error || "Failed to check vote");
+  //       setHasVoted(result.hasVoted);
+  //     } catch (error) {
+  //       console.error("Error checking vote status:", error);
+  //       setHasVoted(false);
+  //     }
+  //   } else {
+  //     setHasVotingRole(false);
+  //     setHasVoted(false);
+  //     setCurrentVotes(0);
+  //     setVoteLimit(0);
+  //   }
 
-    try {
-      const response = await fetch("/api/check-voting");
-      const result = await response.json();
-      if (response.ok) setVotingEnabled(result.votingEnabled);
-    } catch (error) {
-      console.error("Error fetching voting status:", error);
-      setVotingEnabled(true);
-    }
-  }, [id, updateVoteCount]);
+  //   try {
+  //     const response = await fetch("/api/check-voting");
+  //     const result = await response.json();
+  //     if (response.ok) setVotingEnabled(result.votingEnabled);
+  //   } catch (error) {
+  //     console.error("Error fetching voting status:", error);
+  //     setVotingEnabled(true);
+  //   }
+  // }, [id, updateVoteCount]);
 
-  useEffect(() => {
-    const initializeCard = async () => {
-      await Promise.all([fetchVotes(), checkAuthStatus()]);
-    };
-    initializeCard();
-  }, [id, fetchVotes, checkAuthStatus]);
+  // useEffect(() => {
+  //   const initializeCard = async () => {
+  //     await Promise.all([fetchVotes(), checkAuthStatus()]);
+  //   };
+  //   initializeCard();
+  // }, [id, fetchVotes, checkAuthStatus]);
 
-  useEffect(() => {
-    if (error) {
-      const timer = setTimeout(() => setError(null), 5000);
-      return () => clearTimeout(timer);
-    }
-  }, [error]);
+  // useEffect(() => {
+  //   if (error) {
+  //     const timer = setTimeout(() => setError(null), 5000);
+  //     return () => clearTimeout(timer);
+  //   }
+  // }, [error]);
 
-  const handleVote = async () => {
-    if (!votingEnabled) {
-      setError("Voting is currently disabled");
-      return;
-    }
-    if (!hasVotingRole) {
-      setError("You need a Magnitude 2.0 or higher role to vote.");
-      return;
-    }
-    if (currentVotes >= voteLimit) {
-      setError(`You have reached your voting limit of ${voteLimit} votes for your role.`);
-      return;
-    }
-    if (hasVoted) {
-      setError("You have already voted for this artwork.");
-      return;
-    }
-    setIsVoting(true);
-    try {
-      const response = await fetch("/api/vote-art", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ artworkId: id }),
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Failed to vote");
-      setVotes(result.votes);
-      const checkResponse = await fetch(`/api/check-vote?artworkId=${id}`);
-      const checkResult = await checkResponse.json();
-      if (!checkResponse.ok) throw new Error(checkResult.error || "Failed to check vote after voting");
-      setHasVoted(checkResult.hasVoted);
-      setCurrentVotes(currentVotes + 1);
-      await updateVoteCount();
-    } catch (error) {
-      console.error("Error voting:", error);
-      setError(error instanceof Error ? error.message : "Failed to vote");
-    } finally {
-      setIsVoting(false);
-    }
-  };
+  // const handleVote = async () => {
+  //   if (!votingEnabled) {
+  //     setError("Voting is currently disabled");
+  //     return;
+  //   }
+  //   if (!hasVotingRole) {
+  //     setError("You need a Magnitude 2.0 or higher role to vote.");
+  //     return;
+  //   }
+  //   if (currentVotes >= voteLimit) {
+  //     setError(`You have reached your voting limit of ${voteLimit} votes for your role.`);
+  //     return;
+  //   }
+  //   if (hasVoted) {
+  //     setError("You have already voted for this artwork.");
+  //     return;
+  //   }
+  //   setIsVoting(true);
+  //   try {
+  //     const response = await fetch("/api/vote-art", {
+  //       method: "POST",
+  //       headers: { "Content-Type": "application/json" },
+  //       body: JSON.stringify({ artworkId: id }),
+  //     });
+  //     const result = await response.json();
+  //     if (!response.ok) throw new Error(result.error || "Failed to vote");
+  //     setVotes(result.votes);
+  //     const checkResponse = await fetch(`/api/check-vote?artworkId=${id}`);
+  //     const checkResult = await checkResponse.json();
+  //     if (!checkResponse.ok) throw new Error(checkResult.error || "Failed to check vote after voting");
+  //     setHasVoted(checkResult.hasVoted);
+  //     setCurrentVotes(currentVotes + 1);
+  //     await updateVoteCount();
+  //   } catch (error) {
+  //     console.error("Error voting:", error);
+  //     setError(error instanceof Error ? error.message : "Failed to vote");
+  //   } finally {
+  //     setIsVoting(false);
+  //   }
+  // };
 
-  const handleUnvote = async () => {
-    if (!votingEnabled) {
-      setError("Voting is currently disabled");
-      return;
-    }
-    setIsUnvoting(true);
-    try {
-      const response = await fetch("/api/vote-art", {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ artworkId: id }),
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Failed to remove vote");
-      setVotes(result.votes);
-      const checkResponse = await fetch(`/api/check-vote?artworkId=${id}`);
-      const checkResult = await checkResponse.json();
-      if (!checkResponse.ok) throw new Error(checkResult.error || "Failed to check vote after unvoting");
-      setHasVoted(checkResult.hasVoted);
-      setCurrentVotes(currentVotes - 1);
-      await updateVoteCount();
-    } catch (error) {
-      console.error("Error removing vote:", error);
-      setError(error instanceof Error ? error.message : "Failed to remove vote");
-    } finally {
-      setIsUnvoting(false);
-    }
-  };
+  // const handleUnvote = async () => {
+  //   if (!votingEnabled) {
+  //     setError("Voting is currently disabled");
+  //     return;
+  //   }
+  //   setIsUnvoting(true);
+  //   try {
+  //     const response = await fetch("/api/vote-art", {
+  //       method: "DELETE",
+  //       headers: { "Content-Type": "application/json" },
+  //       body: JSON.stringify({ artworkId: id }),
+  //     });
+  //     const result = await response.json();
+  //     if (!response.ok) throw new Error(result.error || "Failed to remove vote");
+  //     setVotes(result.votes);
+  //     const checkResponse = await fetch(`/api/check-vote?artworkId=${id}`);
+  //     const checkResult = await checkResponse.json();
+  //     if (!checkResponse.ok) throw new Error(checkResult.error || "Failed to check vote after unvoting");
+  //     setHasVoted(checkResult.hasVoted);
+  //     setCurrentVotes(currentVotes - 1);
+  //     await updateVoteCount();
+  //   } catch (error) {
+  //     console.error("Error removing vote:", error);
+  //     setError(error instanceof Error ? error.message : "Failed to remove vote");
+  //   } finally {
+  //     setIsUnvoting(false);
+  //   }
+  // };
 
   // Проверка валидности даты с новым форматом
   const displayDate = (() => {
     if (!created_at) return "N/A";
     const date = new Date(created_at);
-    date.setHours(date.getHours()- 7);
+    date.setHours(date.getHours() - 7);
     return isNaN(date.getTime()) ? "N/A" : date.toLocaleString("en-GB", {
       timeZone: "Asia/Novosibirsk",
       day: "2-digit",
@@ -221,13 +226,48 @@ export function ArtworkCard({ id, title, description, image, username, created_a
       </CardContent>
       <CardFooter className="text-xs text-zinc-500 italic flex flex-col items-start gap-2">
         <div className="mb-3">
-          <span className="font-bold">By</span> {username}
+          <span className="font-bold">By</span>{" "}
+          {xPostUrl ? (
+            (() => {
+              // Извлекаем handle из xPostUrl для создания ссылки на профиль
+              const handleMatch = xPostUrl.match(/(?:https?:\/\/)?(?:www\.)?(?:x\.com|twitter\.com)\/([^\/\?]+)/i);
+              const handle = handleMatch ? handleMatch[1] : null;
+              const profileUrl = handle ? `https://x.com/${handle}` : xPostUrl;
+              
+              return (
+                <a
+                  href={profileUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-blue-600 dark:text-blue-400 hover:underline"
+                >
+                  {username}
+                </a>
+              );
+            })()
+          ) : (
+            username
+          )}
         </div>
+        {xPostUrl && (
+          <div className="mb-3">
+            <a
+              href={xPostUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1 text-blue-600 dark:text-blue-400 hover:underline"
+            >
+              <ExternalLink className="w-3 h-3" />
+              <span className="font-bold">Link to X proof</span>
+            </a>
+          </div>
+        )}
         <div>
           <span className="font-bold">Uploaded (UTC):</span> {displayDate}
         </div>
       </CardFooter>
-      {!hideVoting && isAuthenticated && (
+      {/* Закомментировано - функционал голосования отключен */}
+      {/* {!hideVoting && isAuthenticated && (
         <>
           {votingEnabled === null ? (
             <div className="px-6 pb-4 flex justify-between items-center">
@@ -302,10 +342,11 @@ export function ArtworkCard({ id, title, description, image, username, created_a
             </div>
           )}
         </>
-      )}
-      {error && (
+      )} */}
+      {/* Закомментировано - отображение ошибок голосования */}
+      {/* {error && (
         <div className="px-6 pb-2 text-red-600 dark:text-red-400 text-xs">{error}</div>
-      )}
+      )} */}
     </Card>
   );
 }

@@ -91,7 +91,7 @@ export function ArtworksGrid({
         </div>
       ) : (
         <>
-          <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredArtworks.map((artwork) => (
               <ArtworkCard
                 key={artwork.id}
@@ -100,6 +100,7 @@ export function ArtworksGrid({
                 description={artwork.description}
                 image={artwork.image}
                 username={artwork.username}
+                xPostUrl={artwork.xPostUrl}
                 created_at={artwork.createdAt}
               />
             ))}

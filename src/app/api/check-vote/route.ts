@@ -1,7 +1,7 @@
 // src/app/api/check-vote/route.ts
 
 import { NextRequest, NextResponse } from "next/server";
-import { query } from "@/lib/db";
+import { supabaseAdmin } from "@/lib/db";
 
 export async function GET(request: NextRequest) {
   try {
@@ -19,13 +19,21 @@ export async function GET(request: NextRequest) {
     }
 
     // Проверяем, голосовал ли пользователь
-    const result = await query(
-      "SELECT * FROM votes WHERE discord_id = $1 AND artwork_id = $2 LIMIT 1",
-      [discordId, parseInt(artworkId)]
-    );
+    const { data, error } = await supabaseAdmin
+      .from("votes")
+      .select("*")
+      .eq("discord_id", discordId)
+      .eq("artwork_id", parseInt(artworkId))
+      .limit(1)
+      .maybeSingle();
+
+    if (error && error.code !== 'PGRST116') { // PGRST116 = no rows returned
+      console.error("Error checking vote:", error);
+      return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    }
 
     // Если запись найдена, пользователь голосовал
-    const hasVoted = result.rows.length > 0;
+    const hasVoted = !!data;
 
     return NextResponse.json({ hasVoted }, { status: 200 });
   } catch (error) {

@@ -1,8 +1,10 @@
 // src/app/leaderboard/page.tsx
+// ЗАКОММЕНТИРОВАНО - Страница Leaderboard скрыта, но код сохранен для возможного восстановления в будущем
 
+/*
 import LeaderboardCard from "@/components/LeaderboardCard";
 import { Layout } from "@/components/Layout";
-import { query } from "@/lib/db";
+import { supabaseAdmin } from "@/lib/db";
 
 interface ArtworkRow {
   id: number;
@@ -23,13 +25,12 @@ interface Artwork {
 export const dynamic = "force-dynamic";
 
 export default async function LeaderboardPage() {
-  const artworksResult = await query(
-    "SELECT id, title, username, image_url FROM artworks WHERE is_hidden = false",
-    []
-  );
-  const artworks = artworksResult.rows;
+  const { data: artworks, error: artworksError } = await supabaseAdmin
+    .from("artworks")
+    .select("id, title, username, image_url")
+    .eq("is_hidden", false);
 
-  if (!artworks) {
+  if (artworksError || !artworks) {
     return (
       <Layout>
         <div className="container mx-auto px-4">
@@ -41,11 +42,12 @@ export default async function LeaderboardPage() {
 
   const artworksWithVotes: Artwork[] = await Promise.all(
     artworks.map(async (artwork: ArtworkRow) => {
-      const votesResult = await query(
-        "SELECT COUNT(*) FROM votes WHERE artwork_id = $1",
-        [artwork.id]
-      );
-      const votes = parseInt(votesResult.rows[0].count, 10) || 0;
+      const { count, error: votesError } = await supabaseAdmin
+        .from("votes")
+        .select("*", { count: "exact", head: true })
+        .eq("artwork_id", artwork.id);
+
+      const votes = count || 0;
       return { ...artwork, votes };
     })
   );
@@ -101,6 +103,25 @@ export default async function LeaderboardPage() {
             ))}
           </div>
         )}
+      </div>
+    </Layout>
+  );
+}
+*/
+
+// Временная заглушка - страница недоступна
+import { Layout } from "@/components/Layout";
+
+export default async function LeaderboardPage() {
+  return (
+    <Layout>
+      <div className="container mx-auto px-4 mb-12">
+        <div className="text-center py-12">
+          <h1 className="text-3xl font-bold mb-4">Page Not Available</h1>
+          <p className="text-zinc-600 dark:text-zinc-400">
+            This page has been temporarily disabled.
+          </p>
+        </div>
       </div>
     </Layout>
   );

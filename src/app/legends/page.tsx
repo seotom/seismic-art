@@ -1,6 +1,8 @@
 // src/app/legends/page.tsx
+// ЗАКОММЕНТИРОВАНО - Страница Legends скрыта, но код сохранен для возможного восстановления в будущем
 
-import { query } from "@/lib/db";
+/*
+import { supabaseAdmin } from "@/lib/db";
 import { ArtworkCard } from "@/components/ArtworkCard";
 import { Layout } from "@/components/Layout";
 import { Artwork, ArtworkRow } from "@/lib/data";
@@ -8,12 +10,19 @@ import { Artwork, ArtworkRow } from "@/lib/data";
 export const revalidate = 0;
 
 async function getLegendaryArtworks(): Promise<Artwork[]> {
-  const result = await query(
-    "SELECT id, title, description, image_url, username, is_approved, is_hidden, is_legend, created_at FROM artworks WHERE is_legend = true AND is_hidden = false ORDER BY id DESC",
-    []
-  );
+  const { data: artworks, error } = await supabaseAdmin
+    .from("artworks")
+    .select("id, title, description, image_url, username, is_approved, is_hidden, is_legend, created_at")
+    .eq("is_legend", true)
+    .eq("is_hidden", false)
+    .order("id", { ascending: false });
 
-  const artworks = (result.rows || []).map((artwork: ArtworkRow) => {
+  if (error) {
+    console.error("Error fetching legendary artworks:", error);
+    return [];
+  }
+
+  const mappedArtworks = (artworks || []).map((artwork: ArtworkRow) => {
     return {
       id: artwork.id,
       title: artwork.title,
@@ -27,7 +36,7 @@ async function getLegendaryArtworks(): Promise<Artwork[]> {
     };
   });
 
-  return artworks;
+  return mappedArtworks;
 }
 
 export default async function LegendsCornerPage() {
@@ -65,6 +74,25 @@ export default async function LegendsCornerPage() {
             ))}
           </section>
         )}
+      </div>
+    </Layout>
+  );
+}
+*/
+
+// Временная заглушка - страница недоступна
+import { Layout } from "@/components/Layout";
+
+export default async function LegendsCornerPage() {
+  return (
+    <Layout>
+      <div className="container mx-auto px-4 mb-12">
+        <div className="text-center py-12">
+          <h1 className="text-3xl font-bold mb-4">Page Not Available</h1>
+          <p className="text-zinc-600 dark:text-zinc-400">
+            This page has been temporarily disabled.
+          </p>
+        </div>
       </div>
     </Layout>
   );

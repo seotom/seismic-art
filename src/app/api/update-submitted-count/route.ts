@@ -1,7 +1,7 @@
 // src/app/api/update-submitted-count/route.ts
 
 import { NextRequest, NextResponse } from "next/server";
-import { query } from "@/lib/db";
+import { supabaseAdmin } from "@/lib/db";
 
 export async function POST(request: NextRequest) {
   try {
@@ -12,28 +12,32 @@ export async function POST(request: NextRequest) {
     }
 
     // Запрашиваем upload_limit из таблицы user_roles
-    const userRoleResult = await query(
-      "SELECT upload_limit FROM user_roles WHERE discord_id = $1",
-      [discordId]
-    );
+    const { data: userRoleData, error: userRoleError } = await supabaseAdmin
+      .from("user_roles")
+      .select("upload_limit")
+      .eq("discord_id", discordId)
+      .single();
 
-    const userRoleData = userRoleResult.rows[0];
-    if (!userRoleData) {
-      console.error("User role not found for discord_id:", discordId);
+    if (userRoleError || !userRoleData) {
+      console.error("User role not found for discord_id:", discordId, userRoleError);
       return NextResponse.json({ error: "User role not found" }, { status: 403 });
     }
 
     const uploadLimit = userRoleData.upload_limit ?? 0;
 
     // Запрашиваем количество загруженных артов
-    const countResult = await query(
-      "SELECT COUNT(*) FROM artworks WHERE discord_id = $1",
-      [discordId]
-    );
-    const submittedCount = parseInt(countResult.rows[0].count, 10) || 0;
+    const { count: submittedCount, error: countError } = await supabaseAdmin
+      .from("artworks")
+      .select("*", { count: "exact", head: true })
+      .eq("discord_id", discordId);
+
+    if (countError) {
+      console.error("Error counting artworks:", countError);
+      return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    }
 
     // Обновляем cookies submitted_count и upload_limit
-    const response = NextResponse.json({ submittedCount, upload_limit: uploadLimit }, { status: 200 });
+    const response = NextResponse.json({ submittedCount: submittedCount || 0, upload_limit: uploadLimit }, { status: 200 });
     response.cookies.set("submitted_count", String(submittedCount ?? 0), {
       path: "/",
       maxAge: 60 * 60 * 24 * 7, // 1 неделя

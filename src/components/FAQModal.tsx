@@ -1,4 +1,4 @@
-// src/components/FAQMOdal.tsx
+// src/components/FAQModal.tsx
 
 "use client";
 
@@ -25,10 +25,11 @@ export function FAQModal({ isOpen, onClose }: FAQModalProps) {
           <div>
             <h3 className="font-semibold mb-2 underline decoration-solid">What is Seismic Art Area?</h3>
             <p className="text-zinc-600 dark:text-zinc-400 text-sm">
-              Seismic Art Area is a platform where community members can share their arts and participate in voting. It’s a place to showcase creativity and connect with other art enthusiasts.
+              Seismic Art Area is a platform showcasing curated arts from the Seismic community. It's a place to discover and appreciate creative works.
             </p>
           </div>
-          <div>
+          {/* Закомментировано - информация о загрузке артов пользователями */}
+          {/* <div>
             <h3 className="font-semibold mb-2 underline decoration-solid">Who can submit art (and how many)?</h3>
             <p className="text-zinc-600 dark:text-zinc-400 text-sm">
               Only members with the at least Magnitude 1.0 role. There are limits on the number of uploaded arts:
@@ -45,14 +46,21 @@ export function FAQModal({ isOpen, onClose }: FAQModalProps) {
               <li className="mb-1">Magnitude 9.0 - 9 arts</li>
             </ul>
             <p className="text-zinc-600 dark:text-zinc-400 text-sm">Submit your best, favorite arts. The ones you think are worthy of being published in the Seismic Art Hall of Fame.</p>
+          </div> */}
+          <div>
+            <h3 className="font-semibold mb-2 underline decoration-solid">Who can submit art?</h3>
+            <p className="text-zinc-600 dark:text-zinc-400 text-sm">
+              Only administrators can upload and moderate artworks through the admin panel. This ensures quality control and curation of the art collection.
+            </p>
           </div>
           <div>
             <h3 className="font-semibold mb-2 underline decoration-solid">Who's gonna check my arts?</h3>
             <p className="text-zinc-600 dark:text-zinc-400 text-sm">
-              Moderators will check and decide whether to publish artwork. This is not the place for AI art, so please do not use it in your artwork. We are incredibly appreciative of handwork arts.
+              Administrators review and decide whether to publish artwork. This is not the place for AI art, so please do not use it in your artwork. We are incredibly appreciative of handwork arts.
             </p>
           </div>
-          <div>
+          {/* Закомментировано - информация о голосовании */}
+          {/* <div>
             <h3 className="font-semibold mb-2 underline decoration-solid">How does voting work?</h3>
             <p className="text-zinc-600 dark:text-zinc-400 text-sm mb-2">
               Voting is open for members with the at least Magnitude 2.0 role. Each member can vote for their favorite arts, and the leaderboard ranks artworks based on the number of votes.
@@ -70,19 +78,21 @@ export function FAQModal({ isOpen, onClose }: FAQModalProps) {
               <li className="mb-1">Magnitude 8.0 - 28 votes</li>
               <li className="mb-1">Magnitude 9.0 - 32 votes</li>
             </ul>
-          </div>
-          <div>
+          </div> */}
+          {/* Закомментировано - информация о Leaderboard */}
+          {/* <div>
             <h3 className="font-semibold mb-2 underline decoration-solid">What about Leaderboard?</h3>
             <p className="text-zinc-600 dark:text-zinc-400 text-sm">
               The leaderboard is formed based on the total number of votes. This leaderboard is reset at certain time intervals, your votes and afterload rights are also reset at certain time intervals.
             </p>
-          </div>
-          <div>
+          </div> */}
+          {/* Закомментировано - информация о Legends */}
+          {/* <div>
             <h3 className="font-semibold mb-2 underline decoration-solid">What is Legends?</h3>
             <p className="text-zinc-600 dark:text-zinc-400 text-sm">
               Legends page is a special section showcasing community-recognized artworks marked as legends by admins. These arts are selected for their exceptional quality and significance.
             </p>
-          </div>
+          </div> */}
           <div>
             <h3 className="font-semibold mb-2 underline decoration-solid">I have a question, where can I ask?</h3>
             <p className="text-zinc-600 dark:text-zinc-400 text-sm">

@@ -2,7 +2,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { ADMIN_DISCORD_IDS } from "@/lib/constants";
-import { query } from "@/lib/db";
+import { supabaseAdmin } from "@/lib/db";
 
 export async function POST(request: NextRequest) {
   try {
@@ -14,7 +14,13 @@ export async function POST(request: NextRequest) {
     }
 
     // Удаляем все записи из таблицы votes
-    await query("DELETE FROM votes", []);
+    // Supabase требует условие для delete, поэтому используем условие, которое всегда true
+    const { error } = await supabaseAdmin.from("votes").delete().gte("id", 0); // Удаляем все записи (id всегда >= 0)
+
+    if (error) {
+      console.error("Error clearing leaderboard:", error);
+      return NextResponse.json({ error: "Failed to clear leaderboard" }, { status: 500 });
+    }
 
     return NextResponse.json({ message: "Leaderboard cleared successfully" }, { status: 200 });
   } catch (error) {

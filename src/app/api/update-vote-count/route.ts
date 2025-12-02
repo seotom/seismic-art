@@ -1,7 +1,7 @@
 // src/app/api/update-vote-count/route.ts
 
 import { NextRequest, NextResponse } from "next/server";
-import { query } from "@/lib/db";
+import { supabaseAdmin } from "@/lib/db";
 
 export async function POST(request: NextRequest) {
   try {
@@ -12,28 +12,32 @@ export async function POST(request: NextRequest) {
     }
 
     // Запрашиваем vote_limit из таблицы user_roles
-    const userRoleResult = await query(
-      "SELECT vote_limit FROM user_roles WHERE discord_id = $1",
-      [discordId]
-    );
+    const { data: userRoleData, error: userRoleError } = await supabaseAdmin
+      .from("user_roles")
+      .select("vote_limit")
+      .eq("discord_id", discordId)
+      .single();
 
-    const userRoleData = userRoleResult.rows[0];
-    if (!userRoleData) {
-      console.error("User role not found for discord_id:", discordId);
+    if (userRoleError || !userRoleData) {
+      console.error("User role not found for discord_id:", discordId, userRoleError);
       return NextResponse.json({ error: "User role not found" }, { status: 403 });
     }
 
     const voteLimit = userRoleData.vote_limit ?? 0;
 
     // Подсчитываем количество голосов пользователя
-    const countResult = await query(
-      "SELECT COUNT(*) FROM votes WHERE discord_id = $1",
-      [discordId]
-    );
-    const voteCount = parseInt(countResult.rows[0].count, 10) || 0;
+    const { count: voteCount, error: countError } = await supabaseAdmin
+      .from("votes")
+      .select("*", { count: "exact", head: true })
+      .eq("discord_id", discordId);
+
+    if (countError) {
+      console.error("Error counting votes:", countError);
+      return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    }
 
     // Обновляем cookies vote_count и vote_limit
-    const response = NextResponse.json({ voteCount, vote_limit: voteLimit }, { status: 200 });
+    const response = NextResponse.json({ voteCount: voteCount || 0, vote_limit: voteLimit }, { status: 200 });
     response.cookies.set("vote_count", String(voteCount ?? 0), {
       path: "/",
       maxAge: 60 * 60 * 24 * 7,

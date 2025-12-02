@@ -1,7 +1,7 @@
 // src/app/api/set-legend/route.ts
 
 import { NextRequest, NextResponse } from "next/server";
-import { query } from "@/lib/db";
+import { supabaseAdmin } from "@/lib/db";
 
 export async function POST(request: NextRequest) {
   let setLegend: boolean | undefined;
@@ -17,10 +17,15 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "setLegend must be a boolean" }, { status: 400 });
     }
 
-    await query(
-      "UPDATE artworks SET is_legend = $1 WHERE id = ANY($2)",
-      [setLegend, ids]
-    );
+    const { error } = await supabaseAdmin
+      .from("artworks")
+      .update({ is_legend: setLegend })
+      .in("id", ids);
+
+    if (error) {
+      console.error("Error setting legend status:", error);
+      return NextResponse.json({ error: "Failed to update legend status" }, { status: 500 });
+    }
 
     return NextResponse.json({ message: `Artworks ${setLegend ? "set as legends" : "removed from legends"}` });
   } catch (error) {

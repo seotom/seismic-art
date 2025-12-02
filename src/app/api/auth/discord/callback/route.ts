@@ -17,7 +17,7 @@ import {
   LEADERS_ROLE_ID,
   MODS_ROLE_ID,
 } from "@/lib/constants";
-import { query } from "@/lib/db";
+import { supabaseAdmin } from "@/lib/db";
 
 // Сопоставление ID ролей с их названиями
 const ROLE_MAP: { [key: string]: string } = {
@@ -270,19 +270,28 @@ export async function GET(request: NextRequest) {
 
   // Сохраняем или обновляем данные пользователя в таблице user_roles
   try {
-    await query(
-      `INSERT INTO user_roles (discord_id, role_name, upload_limit, vote_limit, updated_at)
-       VALUES ($1, $2, $3, $4, $5)
-       ON CONFLICT (discord_id)
-       DO UPDATE SET role_name = $2, upload_limit = $3, vote_limit = $4, updated_at = $5`,
-      [
-        discordId,
-        userRole,
-        userRole === "Moderators" ? 999 : (ART_UPLOAD_LIMITS[userRole] || 0),
-        userRole === "Moderators" ? 999 : (VOTE_LIMITS[userRole] || 0),
-        new Date().toISOString(),
-      ]
-    );
+    const uploadLimitValue = userRole === "Moderators" ? 999 : (ART_UPLOAD_LIMITS[userRole] || 0);
+    const voteLimitValue = userRole === "Moderators" ? 999 : (VOTE_LIMITS[userRole] || 0);
+
+    const { error: upsertError } = await supabaseAdmin
+      .from("user_roles")
+      .upsert(
+        {
+          discord_id: discordId,
+          role_name: userRole,
+          upload_limit: uploadLimitValue,
+          vote_limit: voteLimitValue,
+          updated_at: new Date().toISOString(),
+        },
+        {
+          onConflict: "discord_id",
+        }
+      );
+
+    if (upsertError) {
+      console.error("Error saving user role to database:", upsertError);
+      return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    }
   } catch (error) {
     console.error("Error saving user role to database:", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
@@ -291,11 +300,14 @@ export async function GET(request: NextRequest) {
   // Получаем количество загруженных артов
   if (discordId && uploadLimit > 0) {
     try {
-      const countResult = await query(
-        "SELECT COUNT(*) FROM artworks WHERE discord_id = $1",
-        [discordId]
-      );
-      submittedCount = parseInt(countResult.rows[0].count, 10) || 0;
+      const { count, error: countError } = await supabaseAdmin
+        .from("artworks")
+        .select("*", { count: "exact", head: true })
+        .eq("discord_id", discordId);
+      
+      if (!countError) {
+        submittedCount = count || 0;
+      }
     } catch (err) {
       console.error("Error fetching submitted artworks:", err);
     }

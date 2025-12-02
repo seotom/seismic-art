@@ -20,6 +20,17 @@ const nextConfig = {
         hostname: "seismic-art.systems",
         pathname: "/storage/**", // Разрешаем пути из /storage/ для продакшена
       },
+      {
+        protocol: "https",
+        hostname: "*.supabase.co",
+        pathname: "/storage/v1/object/public/**", // Разрешаем пути из Supabase Storage (любой проект)
+      },
+      // Если wildcard не работает, добавьте конкретный домен вашего Supabase проекта:
+      // {
+      //   protocol: "https",
+      //   hostname: "ovhugmdezqzdzzeejqen.supabase.co",
+      //   pathname: "/storage/v1/object/public/**",
+      // },
     ],
   },
 };
