@@ -92,14 +92,14 @@ export default async function Home({
   return (
     <Layout>
       <div className="container mx-auto px-4">
-        <header className="mb-8 text-center">
-          <h1 className="text-4xl font-bold mb-4">Seismic Art Area</h1>
-          <p className="text-xl text-zinc-700 dark:text-zinc-300 mb-2">
-            Hall of Fame for selected arts by Seismic community.
+        <header className="mb-16 text-center">
+          <h1 className="text-5xl md:text-6xl font-bold mb-6 bg-gradient-to-r from-[#ffffff] to-[#9e677e] bg-clip-text text-transparent">
+            Seismic Art Area
+          </h1>
+          <p className="text-xl md:text-xl font-light mb-12">
+            Hall of Fame for dedicated arts by Seismic community members ⭐
           </p>
-          <p className="text-xl text-zinc-700 dark:text-zinc-300">
-            From community. For community ❤️
-          </p>
+          <div className="w-32 h-[3px] bg-[#825A6D]/80 mx-auto"></div>
         </header>
         <ClientHome
           initialArtworks={mappedArtworks}

@@ -202,8 +202,8 @@ export function ArtworkCard({ id, title, description, image, username, xPostUrl,
   })();
 
   return (
-    <Card className="overflow-hidden hover:shadow-lg transition-shadow h-full flex flex-col">
-      <div className="relative w-full aspect-square">
+    <Card className="overflow-hidden hover:shadow-xl transition-all duration-300 h-full flex flex-col border-2 border-[#825A6D]/50 hover:border-[#825A6D] group bg-card">
+      <div className="relative w-full aspect-square overflow-hidden">
         <a
           href={image}
           target="_blank"
@@ -218,13 +218,13 @@ export function ArtworkCard({ id, title, description, image, username, xPostUrl,
           />
         </a>
       </div>
-      <CardHeader>
-        <CardTitle className="text-lg">{title}</CardTitle>
+      <CardHeader className="pb-3">
+        <CardTitle className="text-xl font-semibold text-foreground">{title}</CardTitle>
       </CardHeader>
-      <CardContent className="flex-grow">
-        <CardDescription className="line-clamp-3">{description}</CardDescription>
+      <CardContent className="flex-grow pb-3">
+        <CardDescription className="line-clamp-3 text-base text-muted-foreground">{description || "No description provided."}</CardDescription>
       </CardContent>
-      <CardFooter className="text-xs text-zinc-500 italic flex flex-col items-start gap-2">
+      <CardFooter className="text-sm text-muted-foreground flex flex-col items-start gap-2 pt-3 border-t border-border/60">
         <div className="mb-3">
           <span className="font-bold">By</span>{" "}
           {xPostUrl ? (
@@ -239,7 +239,7 @@ export function ArtworkCard({ id, title, description, image, username, xPostUrl,
                   href={profileUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-blue-600 dark:text-blue-400 hover:underline"
+                  className="text-foreground hover:text-[#825A6D] transition-colors font-medium underline decoration-dotted underline-offset-2"
                 >
                   {username}
                 </a>
@@ -255,10 +255,10 @@ export function ArtworkCard({ id, title, description, image, username, xPostUrl,
               href={xPostUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-1 text-blue-600 dark:text-blue-400 hover:underline"
+              className="flex items-center gap-1 text-foreground hover:text-[#825A6D] transition-colors underline decoration-dotted underline-offset-2"
             >
               <ExternalLink className="w-3 h-3" />
-              <span className="font-bold">Link to X proof</span>
+              <span className="font-medium">Link to X proof</span>
             </a>
           </div>
         )}

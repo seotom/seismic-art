@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { ThemeToggle } from "@/components/ThemeToggle";
+// import { ThemeToggle } from "@/components/ThemeToggle"; // Убрано - темная тема по умолчанию
 import { AdminArtworksGrid } from "@/components/AdminArtworksGrid";
 import { AdminSearch } from "@/components/AdminSearch";
 import { LoadingOverlay } from "@/components/LoadingOverlay";
@@ -13,6 +13,7 @@ import ClientLogoutForm from "./ClientLogoutForm";
 import { ADMIN_DISCORD_IDS, ADMIN_PER_PAGE } from "@/lib/constants";
 import { supabaseAdmin } from "@/lib/db";
 import AdminPageClient from "./AdminPageClient";
+import { BackgroundPattern } from "@/components/BackgroundPattern";
 
 export const revalidate = 0;
 
@@ -148,34 +149,38 @@ export default async function AdminPage({
   const totalPages = Math.ceil(totalCount / perPage);
 
   return (
-    <div className="min-h-screen bg-zinc-100 dark:bg-zinc-900 relative">
-      <LoadingOverlay isLoading={false} />
-      <header className="py-6 mb-8">
+    <div className="min-h-screen relative">
+      <BackgroundPattern />
+      <div className="relative z-10">
+        <LoadingOverlay isLoading={false} />
+        <header className="py-6 mb-8">
         <div className="container mx-auto px-4 flex flex-col md:flex-row justify-between items-center">
-          <Link href="/" className="flex items-center gap-2 mb-4 md:mb-0">
-            <div className="relative w-8 h-8">
+          <div className="flex items-center gap-3 mb-4 md:mb-0">
+            <div className="relative h-8 w-8 flex-shrink-0">
               <Image
-                src="/favicon.svg"
-                alt="Seismic Art Hub"
+                src="/seismic-only-logo.svg"
+                alt="Seismic"
                 width={32}
                 height={32}
-                className="object-contain"
+                className="object-contain h-8 w-8"
+                priority
               />
             </div>
-            <span className="text-xl font-semibold">Seismic Art Area</span>
-          </Link>
+            <span className="text-xl font-semibold text-muted-foreground/70">
+              Seismic Art Area
+            </span>
+          </div>
           <div className="flex flex-col md:flex-row items-center gap-4 w-full md:w-auto">
             <ClientLogoutForm />
-            <ThemeToggle />
           </div>
         </div>
       </header>
 
       <div className="container mx-auto px-4">
-        <h1 className="text-3xl font-bold mb-4 text-center">
+        <h1 className="text-4xl font-bold mb-4 text-center bg-gradient-to-r from-[#825A6D] to-[#523542] bg-clip-text text-transparent">
           Admin Review Dashboard ({filter.charAt(0).toUpperCase() + filter.slice(1)})
         </h1>
-        <p className="text-base text-center text-zinc-700 dark:text-zinc-300 mb-8">
+        <p className="text-base text-center text-muted-foreground mb-8">
           Be very careful when moderating arts from members!
         </p>
         <AdminPageClient />
@@ -189,17 +194,17 @@ export default async function AdminPage({
         />
       </div>
 
-      <footer className="py-8 mt-12 border-t border-zinc-200 dark:border-zinc-800">
+      <footer className="py-8 mt-12 border-t border-[#825A6D]/30 bg-muted/30">
         <div className="container mx-auto px-4">
           <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-            <div className="text-sm text-zinc-500 dark:text-zinc-400">
-              © {new Date().getFullYear()} Seismic Art Area. Crafted with love ❤️
+            <div className="text-sm text-muted-foreground">
+              © {new Date().getFullYear()} Seismic Art Area. Crafted with love
             </div>
             <div className="flex items-center space-x-6">
               <Link
                 href="https://seismic.systems/"
                 target="_blank"
-                className="text-sm text-zinc-500 dark:text-zinc-400 hover:underline"
+                className="text-sm text-muted-foreground hover:text-[#825A6D] transition-colors"
               >
                 Seismic.systems
               </Link>
@@ -207,6 +212,7 @@ export default async function AdminPage({
           </div>
         </div>
       </footer>
+      </div>
     </div>
   );
 }

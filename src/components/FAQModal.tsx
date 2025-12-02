@@ -25,7 +25,7 @@ export function FAQModal({ isOpen, onClose }: FAQModalProps) {
           <div>
             <h3 className="font-semibold mb-2 underline decoration-solid">What is Seismic Art Area?</h3>
             <p className="text-zinc-600 dark:text-zinc-400 text-sm">
-              Seismic Art Area is a platform showcasing curated arts from the Seismic community. It's a place to discover and appreciate creative works.
+              Seismic Art Area is a place showcasing dedicated arts from the Seismic community members. It's a place to discover and motivate each other with creative works.
             </p>
           </div>
           {/* Закомментировано - информация о загрузке артов пользователями */}
@@ -50,13 +50,13 @@ export function FAQModal({ isOpen, onClose }: FAQModalProps) {
           <div>
             <h3 className="font-semibold mb-2 underline decoration-solid">Who can submit art?</h3>
             <p className="text-zinc-600 dark:text-zinc-400 text-sm">
-              Only administrators can upload and moderate artworks through the admin panel. This ensures quality control and curation of the art collection.
+              Only administrators can upload and moderate artworks. It's important for the quality of the art collection.
             </p>
           </div>
           <div>
             <h3 className="font-semibold mb-2 underline decoration-solid">Who's gonna check my arts?</h3>
             <p className="text-zinc-600 dark:text-zinc-400 text-sm">
-              Administrators review and decide whether to publish artwork. This is not the place for AI art, so please do not use it in your artwork. We are incredibly appreciative of handwork arts.
+              Administrators review and decide whether to publish arts. This is not the place for AI art, so if you want seen your art, please don't use AI. We are incredibly appreciative of handwork arts.
             </p>
           </div>
           {/* Закомментировано - информация о голосовании */}
@@ -96,7 +96,8 @@ export function FAQModal({ isOpen, onClose }: FAQModalProps) {
           <div>
             <h3 className="font-semibold mb-2 underline decoration-solid">I have a question, where can I ask?</h3>
             <p className="text-zinc-600 dark:text-zinc-400 text-sm">
-              Just join Seismic Discord and ask your question: <a className="underline" href="https://discord.com/invite/seismic" target="_blank">https://discord.com/invite/seismic</a>
+              Just join Seismic Discord and ask your question: <a className="underline" href="https://discord.com/invite/seismic" target="_blank">https://discord.com/invite/seismic</a>. 
+              Always you can write to the admins in the Seismic Discord server.
             </p>
           </div>
         </div>

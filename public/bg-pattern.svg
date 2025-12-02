@@ -1,0 +1,44 @@
+<svg viewBox="0 0 1089 1080" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1089.000000" height="1080.000000" fill="none">
+	<defs>
+		<filter id="pixso_custom_mask_type_alpha">
+			<feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0 " />
+		</filter>
+		<linearGradient id="paint_linear_5" x1="276.407074" x2="-154.821045" y1="684.211853" y2="-209.085999" gradientUnits="userSpaceOnUse">
+			<stop stop-color="rgb(208,160,183)" offset="0" stop-opacity="1" />
+			<stop stop-color="rgb(106,82,93)" offset="1" stop-opacity="1" />
+		</linearGradient>
+		<linearGradient id="paint_linear_6" x1="765.807861" x2="414.534058" y1="506.366882" y2="-234.676208" gradientUnits="userSpaceOnUse">
+			<stop stop-color="rgb(208,160,183)" offset="0" stop-opacity="1" />
+			<stop stop-color="rgb(106,82,93)" offset="1" stop-opacity="1" />
+		</linearGradient>
+		<linearGradient id="paint_linear_7" x1="1041.4696" x2="568.95874" y1="747.513" y2="336.569092" gradientUnits="userSpaceOnUse">
+			<stop stop-color="rgb(208,160,183)" offset="0" stop-opacity="1" />
+			<stop stop-color="rgb(106,82,93)" offset="1" stop-opacity="1" />
+		</linearGradient>
+		<linearGradient id="paint_linear_8" x1="669.132446" x2="372.209473" y1="1309.63037" y2="548.66333" gradientUnits="userSpaceOnUse">
+			<stop stop-color="rgb(141,100,119)" offset="0" stop-opacity="1" />
+			<stop stop-color="rgb(106,82,93)" offset="0.600961983" stop-opacity="1" />
+		</linearGradient>
+		<linearGradient id="paint_linear_9" x1="470.465027" x2="-7.30587769" y1="1308.72021" y2="33.0921631" gradientUnits="userSpaceOnUse">
+			<stop stop-color="rgb(208,160,183)" offset="0" stop-opacity="1" />
+			<stop stop-color="rgb(106,82,93)" offset="1" stop-opacity="1" />
+		</linearGradient>
+	</defs>
+	<mask id="mask_1" width="1142.000000" height="1635.839966" x="0.000000" y="-326.000000" maskUnits="userSpaceOnUse">
+		<g filter="url(#pixso_custom_mask_type_alpha)">
+			<g id="clip0_5_65">
+				<rect id="Rectangle 3" width="1142.000000" height="1635.839966" x="0.000000" y="-326.000000" fill="rgb(0,0,0)" />
+			</g>
+		</g>
+	</mask>
+	<rect id="svg 4" width="1089.000000" height="1080.000000" x="0.000000" y="0.000000" />
+	<g id="clip path group" mask="url(#mask_1)">
+		<g id="Group 14">
+			<path id="Vector 29" d="M533.877 -25.3427L0 684.212L552.814 -326L533.877 -25.3427Z" fill-rule="evenodd" stroke="url(#paint_linear_5)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.83600998" />
+			<path id="Vector 30" d="M997.739 -127.663L940.929 506.367L533.877 -25.3427L552.813 -326L997.739 -127.663Z" fill-rule="evenodd" stroke="url(#paint_linear_6)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.83600998" />
+			<path id="Vector 31" d="M1142 747.513L940.93 506.366L997.74 -127.664L1142 747.513Z" fill-rule="evenodd" stroke="url(#paint_linear_7)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.83600998" />
+			<path id="Vector 32" d="M940.99 505.452C941.012 505.453 941.034 505.453 941.055 505.456C941.078 505.459 941.101 505.465 941.124 505.47C941.148 505.475 941.172 505.48 941.196 505.487C941.203 505.489 941.21 505.49 941.218 505.493C941.23 505.497 941.242 505.504 941.255 505.508C941.283 505.519 941.31 505.53 941.337 505.543C941.354 505.552 941.371 505.561 941.387 505.571C941.41 505.583 941.431 505.597 941.452 505.612C941.472 505.626 941.491 505.64 941.51 505.655C941.53 505.671 941.549 505.689 941.568 505.708C941.581 505.72 941.595 505.733 941.607 505.747C941.617 505.757 941.628 505.766 941.636 505.777L1142.71 746.924C1142.93 747.187 1142.98 747.55 1142.85 747.866L908.272 1310.19C908.101 1310.6 907.659 1310.83 907.225 1310.73C906.791 1310.64 906.489 1310.24 906.508 1309.8L907.068 1296.35L397.854 1309.64C397.51 1309.64 397.189 1309.46 397.024 1309.16C396.859 1308.86 396.877 1308.49 397.07 1308.2L940.17 505.85C940.177 505.839 940.186 505.83 940.193 505.82C940.198 505.813 940.203 505.807 940.208 505.801C940.232 505.771 940.257 505.741 940.284 505.714C940.289 505.709 940.294 505.705 940.3 505.7C940.328 505.673 940.356 505.647 940.387 505.625C940.394 505.619 940.403 505.616 940.41 505.611C940.579 505.494 940.783 505.438 940.99 505.452ZM399.591 1307.75L907.144 1294.51L937.26 572.371L939.878 509.556L399.591 1307.75ZM939.971 551.419L908.968 1295.44C908.965 1295.51 908.952 1295.58 908.934 1295.64L908.555 1304.74L1140.94 747.672L941.75 508.78L939.971 551.419Z" fill="url(#paint_linear_8)" fill-rule="evenodd" />
+			<path id="Vector 33" d="M940.93 506.367L397.83 1308.72L0 684.213L533.877 -25.3418L940.93 506.367Z" fill-rule="evenodd" stroke="url(#paint_linear_9)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.83600998" />
+		</g>
+	</g>
+</svg>

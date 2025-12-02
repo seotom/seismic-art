@@ -168,15 +168,15 @@ export function AdminSubmitArtModal({ isOpen, onClose, onSuccess }: AdminSubmitA
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
-      <div className="bg-white dark:bg-zinc-800 rounded-lg shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto m-4">
-        <div className="sticky top-0 bg-white dark:bg-zinc-800 border-b border-zinc-200 dark:border-zinc-700 px-6 py-4 flex justify-between items-center">
+      <div className="bg-card rounded-lg shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto m-4 border border-border">
+        <div className="sticky top-0 bg-card border-b border-border px-6 py-4 flex justify-between items-center">
           <div className="flex items-center gap-2">
             <FilePlus2 className="w-5 h-5" />
             <h2 className="text-xl font-semibold">Upload New Artwork</h2>
           </div>
           <button
             onClick={onClose}
-            className="text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200"
+            className="text-muted-foreground hover:text-foreground transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -185,10 +185,10 @@ export function AdminSubmitArtModal({ isOpen, onClose, onSuccess }: AdminSubmitA
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           {isSubmitted ? (
             <div className="text-center py-8">
-              <div className="text-green-600 dark:text-green-400 text-lg font-semibold mb-2">
+              <div className="text-primary text-lg font-semibold mb-2">
                 Artwork uploaded successfully!
               </div>
-              <p className="text-zinc-600 dark:text-zinc-400">
+              <p className="text-muted-foreground">
                 The artwork is now pending approval.
               </p>
             </div>
@@ -200,7 +200,7 @@ export function AdminSubmitArtModal({ isOpen, onClose, onSuccess }: AdminSubmitA
                   type="file"
                   accept="image/*"
                   onChange={handleFileChange}
-                  className="w-full p-2 border border-zinc-300 dark:border-zinc-600 rounded-md bg-white dark:bg-zinc-700"
+                  className="w-full p-2 border border-border rounded-md bg-background"
                   required
                 />
                 {preview && (
@@ -208,7 +208,7 @@ export function AdminSubmitArtModal({ isOpen, onClose, onSuccess }: AdminSubmitA
                     <img
                       src={preview}
                       alt="Preview"
-                      className="max-w-full max-h-64 rounded-md border border-zinc-300 dark:border-zinc-600"
+                      className="max-w-full max-h-64 rounded-md border border-border"
                     />
                   </div>
                 )}
@@ -243,7 +243,7 @@ export function AdminSubmitArtModal({ isOpen, onClose, onSuccess }: AdminSubmitA
                   onChange={handleXPostUrlChange}
                   placeholder="https://x.com/username/status/..."
                 />
-                <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
+                <p className="text-xs text-muted-foreground mt-1">
                   X handle will be automatically extracted and filled in Author Username field
                 </p>
               </div>
@@ -260,7 +260,7 @@ export function AdminSubmitArtModal({ isOpen, onClose, onSuccess }: AdminSubmitA
               </div>
 
               {error && (
-                <div className="bg-red-100 dark:bg-red-900 text-red-700 dark:text-red-300 px-4 py-3 rounded-md">
+                <div className="bg-destructive/10 text-destructive px-4 py-3 rounded-md border border-destructive/20">
                   {error}
                 </div>
               )}
@@ -272,7 +272,7 @@ export function AdminSubmitArtModal({ isOpen, onClose, onSuccess }: AdminSubmitA
                 <Button 
                   type="submit" 
                   disabled={isSubmitting}
-                  className="bg-teal-600 hover:bg-teal-700 text-white"
+                  className="bg-primary text-primary-foreground hover:bg-primary/90"
                 >
                   {isSubmitting ? "Uploading..." : "Upload Artwork"}
                 </Button>

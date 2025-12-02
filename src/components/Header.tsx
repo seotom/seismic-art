@@ -4,19 +4,45 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { ThemeToggle } from "@/components/ThemeToggle";
+// import { ThemeToggle } from "@/components/ThemeToggle"; // Убрано - темная тема по умолчанию
 // import { SubmitArtModal } from "@/components/SubmitArtModal"; // Закомментировано - загрузка артов только через админку
 import { FAQModal } from "@/components/FAQModal";
+import { FeedbackModal } from "@/components/FeedbackModal";
 import { Button } from "@/components/ui/button";
-import { Shield } from "lucide-react";
+import { Shield, MessageCircle, HelpCircle, MessageSquare } from "lucide-react";
 // import { FilePlus2, LogOut, Unplug  } from "lucide-react"; // Закомментировано - не используется
-import { useState, useEffect } from "react";
+import { useState, useEffect, useTransition } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { SearchBar } from "@/components/SearchBar";
 
 export function Header() {
   // const [isModalOpen, setIsModalOpen] = useState(false); // Закомментировано - не используется
   const [isFAQModalOpen, setIsFAQModalOpen] = useState(false);
+  const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [discordUsername, setDiscordUsername] = useState<string | null>(null);
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const [searchTerm, setSearchTerm] = useState(searchParams.get("search") || "");
+  const [isPending, startTransition] = useTransition();
+
+  // Синхронизируем searchTerm с URL параметрами
+  useEffect(() => {
+    const search = searchParams.get("search") || "";
+    setSearchTerm(search);
+  }, [searchParams]);
+
+  const handleSearchChange = (value: string) => {
+    setSearchTerm(value);
+    startTransition(() => {
+      const url = new URLSearchParams(window.location.search);
+      if (value) url.set("search", encodeURIComponent(value));
+      else url.delete("search");
+      url.set("page", "1"); // Сбрасываем на первую страницу при новом поиске
+      router.push(`/?${url.toString()}`);
+    });
+  };
+
   // Закомментировано - Discord авторизация для пользователей отключена
   // const [discordRoles, setDiscordRoles] = useState<string[]>([]);
   // const [hasArtSubmissionRole, setHasArtSubmissionRole] = useState<boolean>(false);
@@ -138,48 +164,88 @@ export function Header() {
 
   return (
     <>
-      <header className="py-6 mb-6">
-        <div className="container mx-auto px-4 flex flex-col md:flex-row justify-between items-center gap-4">
-          <Link href="/" className="flex items-center gap-2 mb-4 md:mb-0">
-            <div className="relative w-8 h-8">
+      <header className="py-6 mb-16 border-b border-[#825A6D]/30">
+        <div className="container mx-auto px-4 flex flex-col lg:flex-row justify-between items-center gap-4 relative">
+          <div className="flex flex-row items-center gap-3 mb-4 lg:mb-0 z-10">
+            <div className="relative h-8 w-8 flex-shrink-0 self-center">
               <Image
-                src="/favicon.svg"
-                alt="Seismic Art Hub"
+                src="/seismic-only-logo.svg"
+                alt="Seismic"
                 width={32}
                 height={32}
-                className="object-contain"
+                className="object-contain h-8 w-8"
+                priority
               />
             </div>
-            <span className="text-xl font-semibold">Seismic Art Area</span>
-          </Link>
+            <div className="flex flex-col">
+              <span className="text-xl font-semibold">
+                Seismic Art Area
+              </span>
+              <div className="text-xs italic text-muted-foreground/80">
+                &quot;Your place of inspiration&quot;
+              </div>
+            </div>
+          </div>
 
-          <div className="flex flex-col md:flex-row items-center gap-4 w-full md:w-auto">
-            <nav className="w-full md:w-auto flex flex-col md:flex-row items-center gap-6">
-              {/* Закомментировано - Legends и Leaderboard скрыты */}
-              {/* <Link href="/legends" className="text-sm font-medium underline decoration-dotted hover:decoration-solid w-full md:w-auto text-center">
-                Legends
-              </Link>
-              <Link href="/leaderboard" className="text-sm font-medium underline decoration-dotted hover:decoration-solid w-full md:w-auto text-center">
-                Leaderboard
-              </Link> */}
+          {/* Строка поиска для экранов 1024px-1279px - абсолютное позиционирование по центру */}
+          <div className="hidden lg:block xl:hidden absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 z-0" style={{ left: 'calc(50% - 40px)' }}>
+            <div className="w-80">
+              <SearchBar searchTerm={searchTerm} onSearchChange={handleSearchChange} />
+            </div>
+          </div>
+
+          {/* Строка поиска для экранов от 1280px - абсолютное позиционирование по центру */}
+          <div className="hidden xl:block absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 z-0" style={{ left: 'calc(50% - 120px)' }}>
+            <div className="w-80">
+              <SearchBar searchTerm={searchTerm} onSearchChange={handleSearchChange} />
+            </div>
+          </div>
+
+          <div className="flex flex-col lg:flex-row items-center gap-4 lg:gap-6 w-full lg:w-auto z-10">
+            {/* Строка поиска для мобильных экранов (< 1024px) */}
+            <div className="w-full lg:hidden order-1">
+              <SearchBar searchTerm={searchTerm} onSearchChange={handleSearchChange} />
+            </div>
+            <nav className="w-full lg:w-auto flex flex-col lg:flex-row items-center justify-center lg:justify-start gap-4 lg:gap-6 xl:gap-12 order-2 xl:ml-16">
               <button
                 onClick={() => setIsFAQModalOpen(true)}
-                className="text-sm font-medium underline decoration-dotted hover:decoration-solid w-full md:w-auto text-center"
+                className="flex items-center justify-center lg:justify-start gap-3 lg:gap-3 xl:gap-3 text-sm lg:text-sm xl:text-base font-medium hover:text-[#825A6D] transition-colors w-full md:w-auto text-center whitespace-nowrap"
               >
+                <HelpCircle className="w-4 h-4 flex-shrink-0" />
                 FAQ
+              </button>
+              <button
+                onClick={() => setIsFeedbackModalOpen(true)}
+                className="flex items-center justify-center lg:justify-start gap-3 lg:gap-3 xl:gap-3 text-sm lg:text-sm xl:text-base font-medium hover:text-[#825A6D] transition-colors w-full md:w-auto text-center whitespace-nowrap"
+              >
+                <MessageSquare className="w-4 h-4 flex-shrink-0" />
+                <span className="hidden xl:inline">Leave Feedback</span>
+                <span className="xl:hidden">Feedback</span>
               </button>
               {/* Кнопка перехода в админку для авторизованных администраторов */}
               {isAdmin && (
-                <Link href="/admin">
+                <Link href="/admin" className="w-full md:w-auto flex justify-center lg:justify-start">
                   <Button
-                    variant="outline"
-                    className="bg-indigo-600 text-white border-indigo-600 hover:bg-indigo-700 hover:border-indigo-700 w-full md:w-auto"
+                    variant="default"
+                    className="bg-[#825A6D] text-primary-foreground hover:bg-[#825A6D]/90 w-full md:w-auto border border-[#825A6D] text-sm lg:text-base px-3 lg:px-4"
                   >
-                    <Shield className="w-4 h-4 mr-2" />
-                    Admin Panel
+                    <Shield className="w-4 h-4 mr-1.5 lg:mr-2" />
+                    <span className="hidden lg:inline">Admin Panel</span>
+                    <span className="lg:hidden">Admin</span>
                   </Button>
                 </Link>
               )}
+              <div className="h-6 w-[2px] bg-[#825A6D]/80 hidden lg:block"></div>
+              <Link 
+                href="https://discord.gg/seismic" 
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-center lg:justify-start gap-3 lg:gap-3 xl:gap-3 text-sm lg:text-sm xl:text-base hover:text-[#825A6D] transition-colors w-full md:w-auto text-center whitespace-nowrap"
+              >
+                <MessageCircle className="w-4 h-4 flex-shrink-0" />
+                <span className="hidden xl:inline">Discord Community</span>
+                <span className="xl:hidden">Discord</span>
+              </Link>
               {/* Закомментировано - Discord авторизация и загрузка артов для пользователей */}
               {/* {discordUsername ? (
                 <div className="flex flex-col md:flex-row items-center gap-2 w-full">
@@ -213,7 +279,6 @@ export function Header() {
                 </Button>
               )} */}
             </nav>
-            <ThemeToggle />
           </div>
         </div>
       </header>
@@ -228,6 +293,7 @@ export function Header() {
       {/* Закомментировано - модальное окно загрузки артов */}
       {/* <SubmitArtModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} /> */}
       <FAQModal isOpen={isFAQModalOpen} onClose={() => setIsFAQModalOpen(false)} />
+      <FeedbackModal isOpen={isFeedbackModalOpen} onClose={() => setIsFeedbackModalOpen(false)} />
     </>
   );
 }

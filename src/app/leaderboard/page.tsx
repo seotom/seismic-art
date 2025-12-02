@@ -112,6 +112,8 @@ export default async function LeaderboardPage() {
 // Временная заглушка - страница недоступна
 import { Layout } from "@/components/Layout";
 
+export const dynamic = "force-dynamic";
+
 export default async function LeaderboardPage() {
   return (
     <Layout>

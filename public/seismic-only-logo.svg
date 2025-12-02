@@ -1,0 +1,43 @@
+<svg viewBox="0 0 274 393" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="274.000000" height="393.000000" fill="none" customFrame="#000000">
+	<defs>
+		<filter id="pixso_custom_mask_type_alpha">
+			<feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0 " />
+		</filter>
+		<linearGradient id="paint_linear_0" x1="66.3180084" x2="-37.366272" y1="242.697281" y2="28.194458" gradientUnits="userSpaceOnUse">
+			<stop stop-color="rgb(208,160,183)" offset="0" stop-opacity="1" />
+			<stop stop-color="rgb(106,82,93)" offset="1" stop-opacity="1" />
+		</linearGradient>
+		<linearGradient id="paint_linear_1" x1="183.739807" x2="99.2782898" y1="199.971024" y2="22.0257263" gradientUnits="userSpaceOnUse">
+			<stop stop-color="rgb(208,160,183)" offset="0" stop-opacity="1" />
+			<stop stop-color="rgb(106,82,93)" offset="1" stop-opacity="1" />
+		</linearGradient>
+		<linearGradient id="paint_linear_2" x1="249.876785" x2="136.381256" y1="257.905457" y2="159.326111" gradientUnits="userSpaceOnUse">
+			<stop stop-color="rgb(208,160,183)" offset="0" stop-opacity="1" />
+			<stop stop-color="rgb(106,82,93)" offset="1" stop-opacity="1" />
+		</linearGradient>
+		<linearGradient id="paint_linear_3" x1="160.604111" x2="89.3538284" y1="392.731567" y2="210.401093" gradientUnits="userSpaceOnUse">
+			<stop stop-color="rgb(141,100,119)" offset="0" stop-opacity="1" />
+			<stop stop-color="rgb(106,82,93)" offset="0.600961983" stop-opacity="1" />
+		</linearGradient>
+		<linearGradient id="paint_linear_4" x1="112.878181" x2="-2.01679993" y1="392.73175" y2="86.3688354" gradientUnits="userSpaceOnUse">
+			<stop stop-color="rgb(208,160,183)" offset="0" stop-opacity="1" />
+			<stop stop-color="rgb(106,82,93)" offset="1" stop-opacity="1" />
+		</linearGradient>
+	</defs>
+	<mask id="mask_0" width="274.000000" height="393.000000" x="0.000000" y="0.000000" maskUnits="userSpaceOnUse">
+		<g filter="url(#pixso_custom_mask_type_alpha)">
+			<g id="clip0_5_75">
+				<rect id="Rectangle 2" width="274.000000" height="393.000000" x="0.000000" y="0.000000" fill="rgb(0,0,0)" />
+			</g>
+		</g>
+	</mask>
+	<g id="clip path group" mask="url(#mask_0)">
+		<g id="Group 12">
+			<path id="Vector 24" d="M132.636 0L128.093 72.231L0 242.697L132.636 0Z" fill="url(#paint_linear_0)" fill-rule="evenodd" />
+			<path id="Vector 25" d="M132.636 0L239.386 47.6493L225.757 199.971L128.093 72.231L132.636 0Z" fill="url(#paint_linear_1)" fill-rule="evenodd" />
+			<path id="Vector 26" d="M239.386 47.6494L274 257.905L225.756 199.971L239.386 47.6494Z" fill="url(#paint_linear_2)" fill-rule="evenodd" />
+			<path id="Vector 27" d="M225.444 207.469L225.757 199.971L274 257.905L217.718 393L217.862 389.532L95.4512 392.732L225.757 199.971L225.444 207.469Z" fill="url(#paint_linear_3)" fill-rule="evenodd" />
+			<path id="Vector 28" d="M128.093 72.2314L225.756 199.971L95.4507 392.732L0 242.698L128.093 72.2314Z" fill="url(#paint_linear_4)" fill-rule="evenodd" />
+		</g>
+	</g>
+</svg>

@@ -2,12 +2,10 @@
 
 "use client";
 
-import { useState, useTransition } from "react";
+import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ArtworkCard } from "@/components/ArtworkCard";
-import { SearchBar } from "@/components/SearchBar";
 import { Artwork } from "@/lib/data";
-import { Button } from "@/components/ui/button";
 import Link from "next/link";
 
 interface ArtworksGridProps {
@@ -25,20 +23,9 @@ export function ArtworksGrid({
   totalPages,
   perPage,
 }: ArtworksGridProps) {
-  const [searchTerm, setSearchTerm] = useState(initialSearchTerm);
-  const [isPending, startTransition] = useTransition();
+  const searchTerm = initialSearchTerm;
   const router = useRouter();
-
-  const handleSearchChange = (value: string) => {
-    setSearchTerm(value);
-    startTransition(() => {
-      const url = new URLSearchParams(window.location.search);
-      if (value) url.set("search", encodeURIComponent(value));
-      else url.delete("search");
-      url.set("page", "1"); // Сбрасываем на первую страницу при новом поиске
-      router.push(`/?${url.toString()}`);
-    });
-  };
+  const [isPending, startTransition] = useTransition();
 
   const handlePageChange = (newPage: number) => {
     startTransition(() => {
@@ -78,15 +65,15 @@ export function ArtworksGrid({
 
   return (
     <>
-      <div className="max-w-md mx-auto mb-12">
-        <SearchBar searchTerm={searchTerm} onSearchChange={handleSearchChange} />
-      </div>
-
       {filteredArtworks.length === 0 ? (
-        <div className="text-center py-12 border-t border-zinc-300 dark:border-zinc-800">
-          <h2 className="text-2xl font-semibold mb-2">There is no approved arts for now</h2>
-          <p className="text-zinc-600 dark:text-zinc-400">
-            But they'll be here soon. Stay tuned for new contest 😏
+        <div className="text-center py-16 border-t border-[#825A6D]/30">
+          <h2 className="text-2xl font-semibold mb-3 text-foreground">
+            {searchTerm ? "No artworks found" : "There is no approved arts for now"}
+          </h2>
+          <p className="text-muted-foreground">
+            {searchTerm 
+              ? "Try adjusting your search query or browse all artworks" 
+              : "But they'll be here soon. Stay tuned for new contest 😏"}
           </p>
         </div>
       ) : (
@@ -106,7 +93,8 @@ export function ArtworksGrid({
             ))}
           </section>
 
-          <div className="mt-12 py-12 border-t border-zinc-300 dark:border-zinc-800 flex justify-center items-center gap-3">
+          {totalPages > 1 && (
+          <div className="mt-12 py-12 border-t border-[#825A6D]/30 flex justify-center items-center gap-3">
             {startPage > 1 && (
               <Link href={`/?page=1${searchTerm ? `&search=${encodeURIComponent(searchTerm)}` : ""}`} className="text-stone-600 hover:underline">
                 1
@@ -128,6 +116,7 @@ export function ArtworksGrid({
               </Link>
             )}
           </div>
+          )}
         </>
       )}
     </>
