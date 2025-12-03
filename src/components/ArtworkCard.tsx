@@ -221,9 +221,11 @@ export function ArtworkCard({ id, title, description, image, username, xPostUrl,
       <CardHeader className="pb-3">
         <CardTitle className="text-xl font-semibold text-foreground">{title}</CardTitle>
       </CardHeader>
-      <CardContent className="flex-grow pb-3">
-        <CardDescription className="line-clamp-3 text-base text-muted-foreground">{description || "No description provided."}</CardDescription>
-      </CardContent>
+      {description && description.trim() && (
+        <CardContent className="flex-grow pb-3">
+          <CardDescription className="line-clamp-3 text-base text-muted-foreground">{description}</CardDescription>
+        </CardContent>
+      )}
       <CardFooter className="text-sm text-muted-foreground flex flex-col items-start gap-2 pt-3 border-t border-border/60">
         <div className="mb-3">
           <span className="font-bold">By</span>{" "}
