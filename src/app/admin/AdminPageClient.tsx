@@ -22,7 +22,7 @@ export default function AdminPageClient() {
       <div className="flex justify-center mb-6">
         <Button
           onClick={() => setIsModalOpen(true)}
-          className="bg-primary text-primary-foreground hover:bg-primary/90 px-6 py-2 shadow-md"
+          className="bg-[#825A6D] hover:bg-[#825A6D]/90 text-white px-6 py-2"
         >
           <FilePlus2 className="w-4 h-4 mr-2" />
           Upload New Artwork

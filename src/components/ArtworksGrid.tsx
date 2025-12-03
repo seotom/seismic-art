@@ -96,22 +96,38 @@ export function ArtworksGrid({
           {totalPages > 1 && (
           <div className="mt-12 py-12 border-t border-[#825A6D]/30 flex justify-center items-center gap-3">
             {startPage > 1 && (
-              <Link href={`/?page=1${searchTerm ? `&search=${encodeURIComponent(searchTerm)}` : ""}`} className="text-stone-600 hover:underline">
+              <Link 
+                href={`/?page=1${searchTerm ? `&search=${encodeURIComponent(searchTerm)}` : ""}`} 
+                className="px-4 py-2 border border-[#825A6D]/40 rounded-md text-muted-foreground hover:text-[#825A6D] hover:border-[#825A6D] transition-colors"
+              >
                 1
               </Link>
             )}
-            {hasLeftEllipsis && <span className="px-3">...</span>}
+            {hasLeftEllipsis && <span className="px-3 text-muted-foreground">...</span>}
             {Array.from({ length: endPage - startPage + 1 }, (_, i) => startPage + i).map((page) => (
-              <span
-                key={page}
-                className={page === currentPage ? "font-bold text-black dark:text-white" : "text-stone-600 hover:underline"}
-              >
-                {page === currentPage ? page : <Link href={`/?page=${page}${searchTerm ? `&search=${encodeURIComponent(searchTerm)}` : ""}`}>{page}</Link>}
-              </span>
+              page === currentPage ? (
+                <span
+                  key={page}
+                  className="px-4 py-2 border border-[#825A6D] rounded-md font-bold text-foreground"
+                >
+                  {page}
+                </span>
+              ) : (
+                <Link 
+                  key={page}
+                  href={`/?page=${page}${searchTerm ? `&search=${encodeURIComponent(searchTerm)}` : ""}`}
+                  className="px-4 py-2 border border-[#825A6D]/40 rounded-md text-muted-foreground hover:text-[#825A6D] hover:border-[#825A6D] transition-colors"
+                >
+                  {page}
+                </Link>
+              )
             ))}
-            {hasRightEllipsis && <span className="px-3">...</span>}
+            {hasRightEllipsis && <span className="px-3 text-muted-foreground">...</span>}
             {endPage < totalPages && (
-              <Link href={`/?page=${totalPages}${searchTerm ? `&search=${encodeURIComponent(searchTerm)}` : ""}`} className="text-stone-600 hover:underline">
+              <Link 
+                href={`/?page=${totalPages}${searchTerm ? `&search=${encodeURIComponent(searchTerm)}` : ""}`} 
+                className="px-4 py-2 border border-[#825A6D]/40 rounded-md text-muted-foreground hover:text-[#825A6D] hover:border-[#825A6D] transition-colors"
+              >
                 {totalPages}
               </Link>
             )}

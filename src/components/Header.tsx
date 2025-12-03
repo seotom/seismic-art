@@ -8,6 +8,7 @@ import Image from "next/image";
 // import { SubmitArtModal } from "@/components/SubmitArtModal"; // Закомментировано - загрузка артов только через админку
 import { FAQModal } from "@/components/FAQModal";
 import { FeedbackModal } from "@/components/FeedbackModal";
+import { DiscordModal } from "@/components/DiscordModal";
 import { Button } from "@/components/ui/button";
 import { Shield, MessageCircle, HelpCircle, MessageSquare } from "lucide-react";
 // import { FilePlus2, LogOut, Unplug  } from "lucide-react"; // Закомментировано - не используется
@@ -19,6 +20,7 @@ export function Header() {
   // const [isModalOpen, setIsModalOpen] = useState(false); // Закомментировано - не используется
   const [isFAQModalOpen, setIsFAQModalOpen] = useState(false);
   const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
+  const [isDiscordModalOpen, setIsDiscordModalOpen] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [discordUsername, setDiscordUsername] = useState<string | null>(null);
   const router = useRouter();
@@ -222,30 +224,29 @@ export function Header() {
                 <span className="hidden xl:inline">Leave Feedback</span>
                 <span className="xl:hidden">Feedback</span>
               </button>
-              {/* Кнопка перехода в админку для авторизованных администраторов */}
-              {isAdmin && (
-                <Link href="/admin" className="w-full md:w-auto flex justify-center lg:justify-start">
+              <div className="h-6 w-[2px] bg-[#825A6D]/80 hidden lg:block"></div>
+              {/* Кнопка перехода в админку для авторизованных администраторов или Discord Community для обычных пользователей */}
+              {isAdmin ? (
+                <Link href="/admin" className="w-full lg:w-auto flex justify-center lg:justify-start">
                   <Button
                     variant="default"
-                    className="bg-[#825A6D] text-primary-foreground hover:bg-[#825A6D]/90 w-full md:w-auto border border-[#825A6D] text-sm lg:text-base px-3 lg:px-4"
+                    className="bg-[#825A6D] text-white hover:bg-[#825A6D]/90 w-full lg:w-auto border border-[#825A6D] text-sm lg:text-base px-3 lg:px-4"
                   >
                     <Shield className="w-4 h-4 mr-1.5 lg:mr-2" />
                     <span className="hidden lg:inline">Admin Panel</span>
-                    <span className="lg:hidden">Admin</span>
+                    <span className="lg:hidden">Admin Panel</span>
                   </Button>
                 </Link>
+              ) : (
+                <button
+                  onClick={() => setIsDiscordModalOpen(true)}
+                  className="flex items-center justify-center lg:justify-start gap-3 lg:gap-3 xl:gap-3 text-sm lg:text-sm xl:text-base font-medium hover:text-[#825A6D] transition-colors w-full md:w-auto text-center whitespace-nowrap"
+                >
+                  <MessageCircle className="w-4 h-4 flex-shrink-0" />
+                  <span className="hidden xl:inline">Discord Community</span>
+                  <span className="xl:hidden">Discord</span>
+                </button>
               )}
-              <div className="h-6 w-[2px] bg-[#825A6D]/80 hidden lg:block"></div>
-              <Link 
-                href="https://discord.gg/seismic" 
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-center lg:justify-start gap-3 lg:gap-3 xl:gap-3 text-sm lg:text-sm xl:text-base hover:text-[#825A6D] transition-colors w-full md:w-auto text-center whitespace-nowrap"
-              >
-                <MessageCircle className="w-4 h-4 flex-shrink-0" />
-                <span className="hidden xl:inline">Discord Community</span>
-                <span className="xl:hidden">Discord</span>
-              </Link>
               {/* Закомментировано - Discord авторизация и загрузка артов для пользователей */}
               {/* {discordUsername ? (
                 <div className="flex flex-col md:flex-row items-center gap-2 w-full">
@@ -294,6 +295,7 @@ export function Header() {
       {/* <SubmitArtModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} /> */}
       <FAQModal isOpen={isFAQModalOpen} onClose={() => setIsFAQModalOpen(false)} />
       <FeedbackModal isOpen={isFeedbackModalOpen} onClose={() => setIsFeedbackModalOpen(false)} />
+      <DiscordModal isOpen={isDiscordModalOpen} onClose={() => setIsDiscordModalOpen(false)} />
     </>
   );
 }

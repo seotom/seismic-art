@@ -2,7 +2,7 @@
 
 "use client";
 
-import { EyeOff, Eye, Trash2, ShieldCheck, Star, StarOff, SquareMousePointer } from "lucide-react";
+import { EyeOff, Eye, Trash2, ShieldCheck, Star, StarOff, SquareMousePointer, ExternalLink, Edit } from "lucide-react";
 import { useState, useTransition, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -18,6 +18,7 @@ import Image from "next/image";
 import { Artwork } from "@/lib/data";
 import { approveArtwork, deleteArtwork, hideArtwork, unhideArtwork } from "@/app/admin/actions";
 import Link from "next/link";
+import { AdminEditArtModal } from "@/components/AdminEditArtModal";
 
 interface AdminArtworksGridProps {
   initialArtworks: Artwork[];
@@ -37,6 +38,8 @@ export function AdminArtworksGrid({
   const [artworks, setArtworks] = useState<Artwork[]>(initialArtworks);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [isPending, startTransition] = useTransition();
+  const [editingArtwork, setEditingArtwork] = useState<Artwork | null>(null);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const router = useRouter();
 
   useEffect(() => {
@@ -289,6 +292,18 @@ export function AdminArtworksGrid({
     }
   };
 
+  const handleEdit = (id: number) => {
+    const artwork = artworks.find((art) => art.id === id);
+    if (artwork) {
+      setEditingArtwork(artwork);
+      setIsEditModalOpen(true);
+    }
+  };
+
+  const handleEditSuccess = () => {
+    router.refresh();
+  };
+
   const selectedArtworks = artworks.filter((art) => selectedIds.includes(art.id));
   const canApprove = selectedArtworks.some((art) => !art.isApproved);
   const canHide = selectedArtworks.some((art) => art.isApproved && !art.isHidden);
@@ -345,7 +360,7 @@ export function AdminArtworksGrid({
         </Button>
       </div>
       {selectedIds.length > 0 && (
-        <div className="mb-6 flex flex-col md:flex-row gap-2 justify-center top-0 z-10 bg-zinc-100 dark:bg-zinc-900 pb-4 px-4">
+        <div className="mb-6 flex flex-col md:flex-row gap-2 justify-center top-0 z-10 pb-4 px-4">
           {canApprove && (
             <Button
               onClick={handleGroupApprove}
@@ -423,7 +438,7 @@ export function AdminArtworksGrid({
             {artworks.map((artwork) => (
               <Card
                 key={artwork.id}
-                className="overflow-hidden hover:shadow-lg transition-shadow h-full relative"
+                className="overflow-hidden hover:shadow-xl transition-all duration-300 h-full flex flex-col border-2 border-[#825A6D]/50 hover:border-[#825A6D] group bg-card relative"
               >
                 <div className="absolute top-2 left-2 z-10">
                   <input
@@ -455,18 +470,52 @@ export function AdminArtworksGrid({
                     </div>
                   )}
                 </div>
-                <CardHeader>
-                  <CardTitle className="text-lg">{artwork.title}</CardTitle>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-xl font-semibold text-foreground">{artwork.title}</CardTitle>
                 </CardHeader>
-                <CardContent>
-                  <CardDescription className="line-clamp-3">
-                    {artwork.description}
+                <CardContent className="flex-grow pb-3">
+                  <CardDescription className="line-clamp-3 text-base text-muted-foreground">
+                    {artwork.description || "No description provided."}
                   </CardDescription>
                 </CardContent>
-                <CardFooter className="text-xs text-zinc-500 italic flex flex-col items-start gap-2">
+                <CardFooter className="text-sm text-muted-foreground flex flex-col items-start gap-2 pt-3 border-t border-border/60">
                   <div className="mb-3">
-                    <span className="font-bold">By</span> {artwork.username}
+                    <span className="font-bold">By</span>{" "}
+                    {artwork.xPostUrl ? (
+                      (() => {
+                        // Извлекаем handle из xPostUrl для создания ссылки на профиль
+                        const handleMatch = artwork.xPostUrl.match(/(?:https?:\/\/)?(?:www\.)?(?:x\.com|twitter\.com)\/([^\/\?]+)/i);
+                        const handle = handleMatch ? handleMatch[1] : null;
+                        const profileUrl = handle ? `https://x.com/${handle}` : artwork.xPostUrl;
+                        
+                        return (
+                          <a
+                            href={profileUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-foreground hover:text-[#825A6D] transition-colors font-medium underline decoration-dotted underline-offset-2"
+                          >
+                            {artwork.username}
+                          </a>
+                        );
+                      })()
+                    ) : (
+                      artwork.username
+                    )}
                   </div>
+                  {artwork.xPostUrl && (
+                    <div className="mb-3">
+                      <a
+                        href={artwork.xPostUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-1 text-foreground hover:text-[#825A6D] transition-colors underline decoration-dotted underline-offset-2"
+                      >
+                        <ExternalLink className="w-3 h-3" />
+                        <span className="font-medium">Link to X proof</span>
+                      </a>
+                    </div>
+                  )}
                   <div className="font-bold mb-3">
                     Status: {artwork.isApproved ? "Approved" : "Pending"}{" "}
                     {artwork.isHidden && "(Hidden)"}{" "}
@@ -474,12 +523,31 @@ export function AdminArtworksGrid({
                   </div>
                   <div>
                     <span className="font-bold">Uploaded (UTC):</span> {(() => {
+                      if (!artwork.createdAt) return "N/A";
                       const date = new Date(artwork.createdAt);
-                      date.setHours(date.getHours() - 3);
-                      return date.toLocaleString("en-US", { timeZone: "Asia/Novosibirsk" });
+                      date.setHours(date.getHours() - 7);
+                      return isNaN(date.getTime()) ? "N/A" : date.toLocaleString("en-GB", {
+                        timeZone: "Asia/Novosibirsk",
+                        day: "2-digit",
+                        month: "2-digit",
+                        year: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                        second: "2-digit",
+                        hour12: false,
+                      });
                     })()}
                   </div>
                   <div className="flex gap-2 mt-3 flex-wrap">
+                    <Button
+                      size="sm"
+                      className="bg-[#825A6D] hover:bg-[#825A6D]/90 text-white"
+                      onClick={() => handleEdit(artwork.id)}
+                      disabled={isPending}
+                    >
+                      <Edit className="w-4 h-4" />
+                      Edit
+                    </Button>
                     {!artwork.isApproved && (
                       <Button
                         size="sm"
@@ -542,30 +610,55 @@ export function AdminArtworksGrid({
             ))}
           </section>
 
-          <div className="mt-12 pt-12 border-t border-zinc-200 dark:border-zinc-800 flex justify-center items-center gap-3">
+          <div className="mt-12 py-12 border-t border-[#825A6D]/30 flex justify-center items-center gap-3">
             {startPage > 1 && (
-              <Link href={`/admin?page=1`} className="text-stone-600 hover:underline">
+              <Link 
+                href={`/admin?page=1`} 
+                className="px-4 py-2 border border-[#825A6D]/40 rounded-md text-muted-foreground hover:text-[#825A6D] hover:border-[#825A6D] transition-colors"
+              >
                 1
               </Link>
             )}
-            {hasLeftEllipsis && <span className="px-3">...</span>}
+            {hasLeftEllipsis && <span className="px-3 text-muted-foreground">...</span>}
             {Array.from({ length: endPage - startPage + 1 }, (_, i) => startPage + i).map((page) => (
-              <span
-                key={page}
-                className={page === currentPage ? "font-bold text-black dark:text-white" : "text-stone-600 hover:underline"}
-              >
-                {page === currentPage ? page : <Link href={`/admin?page=${page}`}>{page}</Link>}
-              </span>
+              page === currentPage ? (
+                <span
+                  key={page}
+                  className="px-4 py-2 border border-[#825A6D] rounded-md font-bold text-foreground"
+                >
+                  {page}
+                </span>
+              ) : (
+                <Link 
+                  key={page}
+                  href={`/admin?page=${page}`}
+                  className="px-4 py-2 border border-[#825A6D]/40 rounded-md text-muted-foreground hover:text-[#825A6D] hover:border-[#825A6D] transition-colors"
+                >
+                  {page}
+                </Link>
+              )
             ))}
-            {hasRightEllipsis && <span className="px-3">...</span>}
+            {hasRightEllipsis && <span className="px-3 text-muted-foreground">...</span>}
             {endPage < totalPages && (
-              <Link href={`/admin?page=${totalPages}`} className="text-stone-600 hover:underline">
+              <Link 
+                href={`/admin?page=${totalPages}`} 
+                className="px-4 py-2 border border-[#825A6D]/40 rounded-md text-muted-foreground hover:text-[#825A6D] hover:border-[#825A6D] transition-colors"
+              >
                 {totalPages}
               </Link>
             )}
           </div>
         </>
       )}
+      <AdminEditArtModal
+        isOpen={isEditModalOpen}
+        onClose={() => {
+          setIsEditModalOpen(false);
+          setEditingArtwork(null);
+        }}
+        artwork={editingArtwork}
+        onSuccess={handleEditSuccess}
+      />
     </>
   );
 }

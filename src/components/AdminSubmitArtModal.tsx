@@ -6,7 +6,7 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { X, FilePlus2 } from "lucide-react";
+import { X, FilePlus2, Upload } from "lucide-react";
 import { useState, useEffect } from "react";
 
 interface AdminSubmitArtModalProps {
@@ -150,12 +150,12 @@ export function AdminSubmitArtModal({ isOpen, onClose, onSuccess }: AdminSubmitA
         setTimeout(() => {
           onSuccess();
           onClose();
-        }, 1500);
+        }, 6000);
       } else {
         setTimeout(() => {
           onClose();
           window.location.reload();
-        }, 1500);
+        }, 6000);
       }
     } catch (error) {
       console.error("Error uploading artwork:", error);
@@ -185,24 +185,36 @@ export function AdminSubmitArtModal({ isOpen, onClose, onSuccess }: AdminSubmitA
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           {isSubmitted ? (
             <div className="text-center py-8">
-              <div className="text-primary text-lg font-semibold mb-2">
-                Artwork uploaded successfully!
-              </div>
-              <p className="text-muted-foreground">
-                The artwork is now pending approval.
+              <p className="text-lg text-green-500 mb-2">✓ Artwork uploaded successfully!</p>
+              <p className="text-sm text-muted-foreground">
+                Now the last step - approve uploaded artwork.
               </p>
             </div>
           ) : (
             <>
               <div>
-                <label className="block text-sm font-medium mb-2">Artwork Image *</label>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handleFileChange}
-                  className="w-full p-2 border border-border rounded-md bg-background"
-                  required
-                />
+                <label className="block text-sm font-medium mb-2">
+                  Artwork Image <span className="text-red-500">*</span>
+                </label>
+                <div className="relative">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleFileChange}
+                    className="hidden"
+                    id="file-upload"
+                    required
+                  />
+                  <label
+                    htmlFor="file-upload"
+                    className="flex items-center justify-center gap-2 w-full p-3 border border-[#825A6D]/40 rounded-md bg-background hover:border-[#825A6D] cursor-pointer transition-colors"
+                  >
+                    <Upload className="w-4 h-4 text-muted-foreground" />
+                    <span className="text-sm text-muted-foreground">
+                      {file ? file.name : "Choose file or drag and drop"}
+                    </span>
+                  </label>
+                </div>
                 {preview && (
                   <div className="mt-4">
                     <img
@@ -215,7 +227,9 @@ export function AdminSubmitArtModal({ isOpen, onClose, onSuccess }: AdminSubmitA
               </div>
 
               <div>
-                <label className="block text-sm font-medium mb-2">Title *</label>
+                <label className="block text-sm font-medium mb-2">
+                  Title <span className="text-red-500">*</span>
+                </label>
                 <Input
                   type="text"
                   value={artName}
@@ -243,13 +257,12 @@ export function AdminSubmitArtModal({ isOpen, onClose, onSuccess }: AdminSubmitA
                   onChange={handleXPostUrlChange}
                   placeholder="https://x.com/username/status/..."
                 />
-                <p className="text-xs text-muted-foreground mt-1">
-                  X handle will be automatically extracted and filled in Author Username field
-                </p>
               </div>
 
               <div>
-                <label className="block text-sm font-medium mb-2">Author Username *</label>
+                <label className="block text-sm font-medium mb-2">
+                  Author Username <span className="text-red-500">*</span>
+                </label>
                 <Input
                   type="text"
                   value={discordUsername || ""}
@@ -272,7 +285,7 @@ export function AdminSubmitArtModal({ isOpen, onClose, onSuccess }: AdminSubmitA
                 <Button 
                   type="submit" 
                   disabled={isSubmitting}
-                  className="bg-primary text-primary-foreground hover:bg-primary/90"
+                  className="bg-[#825A6D] hover:bg-[#825A6D]/90 text-white"
                 >
                   {isSubmitting ? "Uploading..." : "Upload Artwork"}
                 </Button>
