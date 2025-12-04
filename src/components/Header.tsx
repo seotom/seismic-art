@@ -40,7 +40,8 @@ export function Header() {
       const url = new URLSearchParams(window.location.search);
       if (value) url.set("search", encodeURIComponent(value));
       else url.delete("search");
-      url.set("page", "1"); // Сбрасываем на первую страницу при новом поиске
+      // Удаляем параметр page, так как больше не используем пагинацию
+      url.delete("page");
       router.push(`/?${url.toString()}`);
     });
   };

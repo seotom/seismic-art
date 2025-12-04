@@ -46,6 +46,8 @@ export function AdminSearch({ initialSearchTerm, statusCounts }: AdminSearchProp
       const url = new URLSearchParams();
       if (value) url.set("search", value);
       if (selectedFilter !== "all") url.set("filter", selectedFilter);
+      // Удаляем параметр page, так как больше не используем пагинацию
+      url.delete("page");
       router.push(`/admin?${url.toString()}`);
     });
   };
@@ -57,6 +59,8 @@ export function AdminSearch({ initialSearchTerm, statusCounts }: AdminSearchProp
       const url = new URLSearchParams();
       if (searchTerm) url.set("search", searchTerm);
       if (filter !== "all") url.set("filter", filter);
+      // Удаляем параметр page, так как больше не используем пагинацию
+      url.delete("page");
       router.push(`/admin?${url.toString()}`);
     });
   };

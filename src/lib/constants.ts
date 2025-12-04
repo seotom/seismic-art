@@ -25,3 +25,10 @@ export const PER_PAGE = 4;
 
 export const HOME_PER_PAGE = parseInt(process.env.HOME_PER_PAGE || "10", 10);
 export const ADMIN_PER_PAGE = parseInt(process.env.ADMIN_PER_PAGE || "10", 10);
+
+// Количество артов, загружаемых за один батч при ленивой загрузке (infinite scroll)
+// Используется только на сервере, для клиента передается через пропсы
+export const INFINITE_SCROLL_PER_PAGE = parseInt(process.env.INFINITE_SCROLL_PER_PAGE || "10", 10);
+
+// Количество артов для ленивой загрузки в админ-панели
+export const ADMIN_INFINITE_SCROLL_PER_PAGE = parseInt(process.env.ADMIN_INFINITE_SCROLL_PER_PAGE || "10", 10);

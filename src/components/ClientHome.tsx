@@ -2,33 +2,28 @@
 
 "use client";
 
+import { Suspense } from "react";
 import { ArtworksGrid } from "@/components/ArtworksGrid";
 import { Artwork } from "@/lib/data";
 
 interface ClientHomeProps {
   initialArtworks: Artwork[];
   initialSearchTerm: string;
-  currentPage: number;
-  totalPages: number;
-  perPage: number;
+  infiniteScrollPerPage: number;
 }
 
 export default function ClientHome({
   initialArtworks,
   initialSearchTerm,
-  currentPage,
-  totalPages,
-  perPage,
+  infiniteScrollPerPage,
 }: ClientHomeProps) {
   return (
-    <>
+    <Suspense fallback={<div className="text-center py-8">Loading artworks...</div>}>
       <ArtworksGrid
         initialArtworks={initialArtworks}
         initialSearchTerm={initialSearchTerm}
-        currentPage={currentPage}
-        totalPages={totalPages}
-        perPage={perPage}
+        infiniteScrollPerPage={infiniteScrollPerPage}
       />
-    </>
+    </Suspense>
   );
 }

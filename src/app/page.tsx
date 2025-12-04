@@ -3,7 +3,7 @@
 import { Layout } from "@/components/Layout";
 import { Artwork } from "@/lib/data";
 import ClientHome from "@/components/ClientHome";
-import { HOME_PER_PAGE } from "@/lib/constants";
+import { HOME_PER_PAGE, INFINITE_SCROLL_PER_PAGE } from "@/lib/constants";
 import { supabaseAdmin } from "@/lib/db";
 
 // Интерфейс для данных из базы
@@ -25,36 +25,13 @@ export const revalidate = 0;
 export default async function Home({
   searchParams,
 }: {
-  searchParams: Promise<{ search?: string; page?: string }>;
+  searchParams: Promise<{ search?: string }>;
 }) {
   const resolvedSearchParams = await searchParams;
   const searchTerm = resolvedSearchParams.search || "";
-  const page = parseInt(resolvedSearchParams.page || "1", 10) || 1;
   const perPage = HOME_PER_PAGE;
 
-  // Строим запрос для одобренных и не скрытых артов, исключая легенды
-  let query = supabaseAdmin
-    .from("artworks")
-    .select("*", { count: "exact" })
-    .eq("is_approved", true)
-    .eq("is_hidden", false)
-    .eq("is_legend", false);
-
-  // Добавляем поиск, если есть
-  if (searchTerm) {
-    query = query.or(`title.ilike.%${searchTerm}%,description.ilike.%${searchTerm}%,username.ilike.%${searchTerm}%`);
-  }
-
-  // Получаем общее количество для пагинации
-  const { count, error: countError } = await query;
-
-  if (countError) {
-    console.error("Error counting artworks:", countError);
-  }
-
-  const totalCount = count || 0;
-
-  // Получаем данные с пагинацией
+  // Получаем только первую порцию данных для начальной загрузки
   let dataQuery = supabaseAdmin
     .from("artworks")
     .select("id, title, description, image_url, username, x_post_url, is_approved, is_hidden, is_legend, created_at")
@@ -62,8 +39,9 @@ export default async function Home({
     .eq("is_hidden", false)
     .eq("is_legend", false)
     .order("id", { ascending: false }) // Новые арты первыми
-    .range((page - 1) * perPage, page * perPage - 1);
+    .range(0, perPage - 1); // Первая порция
 
+  // Добавляем поиск, если есть
   if (searchTerm) {
     dataQuery = dataQuery.or(`title.ilike.%${searchTerm}%,description.ilike.%${searchTerm}%,username.ilike.%${searchTerm}%`);
   }
@@ -87,8 +65,6 @@ export default async function Home({
     createdAt: artwork.created_at || "", // По умолчанию пустая строка, если null
   }));
 
-  const totalPages = Math.ceil(totalCount / perPage);
-
   return (
     <Layout>
       <div className="container mx-auto px-4">
@@ -104,9 +80,7 @@ export default async function Home({
         <ClientHome
           initialArtworks={mappedArtworks}
           initialSearchTerm={searchTerm}
-          currentPage={page}
-          totalPages={totalPages}
-          perPage={perPage}
+          infiniteScrollPerPage={INFINITE_SCROLL_PER_PAGE}
         />
       </div>
     </Layout>

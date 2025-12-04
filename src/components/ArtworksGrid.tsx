@@ -2,66 +2,171 @@
 
 "use client";
 
-import { useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useEffect, useRef, useCallback } from "react";
+import { useSearchParams } from "next/navigation";
 import { ArtworkCard } from "@/components/ArtworkCard";
 import { Artwork } from "@/lib/data";
-import Link from "next/link";
 
 interface ArtworksGridProps {
   initialArtworks: Artwork[];
   initialSearchTerm: string;
-  currentPage: number;
-  totalPages: number;
-  perPage: number;
+  infiniteScrollPerPage: number; // Количество артов для ленивой загрузки
 }
 
 export function ArtworksGrid({
   initialArtworks,
   initialSearchTerm,
-  currentPage,
-  totalPages,
-  perPage,
+  infiniteScrollPerPage,
 }: ArtworksGridProps) {
-  const searchTerm = initialSearchTerm;
-  const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+  const searchParams = useSearchParams();
+  const searchTerm = searchParams.get("search") || initialSearchTerm;
+  
+  const [artworks, setArtworks] = useState<Artwork[]>(initialArtworks);
+  const [isLoading, setIsLoading] = useState(false);
+  const [hasMore, setHasMore] = useState(false); // Начинаем с false, чтобы избежать проблем с гидратацией
+  const [offset, setOffset] = useState(initialArtworks.length);
+  const [isMounted, setIsMounted] = useState(false);
+  const observerTarget = useRef<HTMLDivElement>(null);
 
-  const handlePageChange = (newPage: number) => {
-    startTransition(() => {
-      const url = new URLSearchParams(window.location.search);
-      url.set("page", newPage.toString());
-      router.push(`/?${url.toString()}`, { scroll: false });
-    });
-  };
+  // Устанавливаем isMounted после монтирования компонента и проверяем, есть ли еще арты
+  useEffect(() => {
+    setIsMounted(true);
+    
+    // Проверяем, есть ли еще арты после начальной загрузки
+    const checkHasMore = async () => {
+      if (initialArtworks.length === 0) {
+        setHasMore(false);
+        return;
+      }
+
+      try {
+        const params = new URLSearchParams({
+          offset: initialArtworks.length.toString(),
+          limit: "1", // Проверяем только один арт
+        });
+        if (searchTerm) {
+          params.append("search", searchTerm);
+        }
+
+        const response = await fetch(`/api/artworks?${params.toString()}`);
+        if (response.ok) {
+          const data = await response.json();
+          setHasMore(data.artworks && data.artworks.length > 0);
+        } else {
+          setHasMore(false);
+        }
+      } catch (error) {
+        console.error("Error checking for more artworks:", error);
+        setHasMore(false);
+      }
+    };
+
+    checkHasMore();
+  }, []);
+
+  // Сброс при изменении поискового запроса
+  useEffect(() => {
+    setArtworks(initialArtworks);
+    setOffset(initialArtworks.length);
+    
+    // Проверяем, есть ли еще арты после сброса поиска
+    const checkHasMoreAfterReset = async () => {
+      if (initialArtworks.length === 0) {
+        setHasMore(false);
+        return;
+      }
+
+      try {
+        const params = new URLSearchParams({
+          offset: initialArtworks.length.toString(),
+          limit: "1",
+        });
+        const currentSearchTerm = searchParams.get("search") || "";
+        if (currentSearchTerm) {
+          params.append("search", currentSearchTerm);
+        }
+
+        const response = await fetch(`/api/artworks?${params.toString()}`);
+        if (response.ok) {
+          const data = await response.json();
+          setHasMore(data.artworks && data.artworks.length > 0);
+        } else {
+          setHasMore(false);
+        }
+      } catch (error) {
+        console.error("Error checking for more artworks after reset:", error);
+        setHasMore(false);
+      }
+    };
+
+    checkHasMoreAfterReset();
+  }, [initialArtworks, initialSearchTerm, searchParams]);
+
+  // Загрузка следующих артов
+  const loadMore = useCallback(async () => {
+    if (isLoading || !hasMore) return;
+
+    setIsLoading(true);
+    try {
+      const params = new URLSearchParams({
+        offset: offset.toString(),
+        limit: infiniteScrollPerPage.toString(),
+      });
+      if (searchTerm) {
+        params.append("search", searchTerm);
+      }
+
+      const response = await fetch(`/api/artworks?${params.toString()}`);
+      if (!response.ok) {
+        throw new Error("Failed to fetch artworks");
+      }
+
+      const data = await response.json();
+      const newArtworks = data.artworks || [];
+
+      if (newArtworks.length > 0) {
+        setArtworks((prev) => [...prev, ...newArtworks]);
+        setOffset((prev) => prev + newArtworks.length);
+        setHasMore(data.hasMore);
+      } else {
+        setHasMore(false);
+      }
+    } catch (error) {
+      console.error("Error loading more artworks:", error);
+      setHasMore(false);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [isLoading, hasMore, offset, searchTerm]);
+
+  // Intersection Observer для отслеживания прокрутки
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && hasMore && !isLoading) {
+          loadMore();
+        }
+      },
+      {
+        threshold: 0.1,
+        rootMargin: "100px", // Начинаем загрузку за 100px до конца
+      }
+    );
+
+    const currentTarget = observerTarget.current;
+    if (currentTarget) {
+      observer.observe(currentTarget);
+    }
+
+    return () => {
+      if (currentTarget) {
+        observer.unobserve(currentTarget);
+      }
+    };
+  }, [hasMore, isLoading, loadMore]);
 
   // Фильтрация для исключения легенд
-  const filteredArtworks = initialArtworks.filter((artwork) => !artwork.isLegend);
-
-  // Логика для отображения страниц
-  const siblingCount = 3; // 3 страницы слева и справа от текущей для 7 видимых страниц
-  let startPage = 1;
-  let endPage = Math.min(5, totalPages); // Для первой страницы — первые 5
-
-  if (currentPage > 1) {
-    startPage = Math.max(1, currentPage - 3);
-    endPage = Math.min(totalPages, currentPage + 3);
-    if (endPage - startPage < 6) {
-      if (currentPage < totalPages - 3) {
-        endPage = Math.min(totalPages, startPage + 6);
-      } else {
-        startPage = Math.max(1, endPage - 6);
-      }
-    }
-  }
-
-  if (currentPage === totalPages && totalPages > 5) {
-    startPage = Math.max(1, totalPages - 8); // Последние 9 страниц
-    endPage = totalPages;
-  }
-
-  const hasLeftEllipsis = startPage > 1;
-  const hasRightEllipsis = endPage < totalPages;
+  const filteredArtworks = artworks.filter((artwork) => !artwork.isLegend);
 
   return (
     <>
@@ -93,45 +198,30 @@ export function ArtworksGrid({
             ))}
           </section>
 
-          {totalPages > 1 && (
-          <div className="mt-12 py-12 border-t border-[#825A6D]/30 flex justify-center items-center gap-3">
-            {startPage > 1 && (
-              <Link 
-                href={`/?page=1${searchTerm ? `&search=${encodeURIComponent(searchTerm)}` : ""}`} 
-                className="px-4 py-2 border border-[#825A6D]/40 rounded-md text-muted-foreground hover:text-[#825A6D] hover:border-[#825A6D] transition-colors"
-              >
-                1
-              </Link>
-            )}
-            {hasLeftEllipsis && <span className="px-3 text-muted-foreground">...</span>}
-            {Array.from({ length: endPage - startPage + 1 }, (_, i) => startPage + i).map((page) => (
-              page === currentPage ? (
-                <span
-                  key={page}
-                  className="px-4 py-2 border border-[#825A6D] rounded-md font-bold text-foreground"
-                >
-                  {page}
-                </span>
-              ) : (
-                <Link 
-                  key={page}
-                  href={`/?page=${page}${searchTerm ? `&search=${encodeURIComponent(searchTerm)}` : ""}`}
-                  className="px-4 py-2 border border-[#825A6D]/40 rounded-md text-muted-foreground hover:text-[#825A6D] hover:border-[#825A6D] transition-colors"
-                >
-                  {page}
-                </Link>
-              )
-            ))}
-            {hasRightEllipsis && <span className="px-3 text-muted-foreground">...</span>}
-            {endPage < totalPages && (
-              <Link 
-                href={`/?page=${totalPages}${searchTerm ? `&search=${encodeURIComponent(searchTerm)}` : ""}`} 
-                className="px-4 py-2 border border-[#825A6D]/40 rounded-md text-muted-foreground hover:text-[#825A6D] hover:border-[#825A6D] transition-colors"
-              >
-                {totalPages}
-              </Link>
-            )}
-          </div>
+          {/* Элемент для отслеживания прокрутки */}
+          {isMounted && (
+            <div ref={observerTarget} className="mt-12 py-12 border-t border-[#825A6D]/30 flex items-center justify-center">
+              {isLoading && (
+                <div className="text-center w-full">
+                  <div className="inline-flex items-center justify-center mb-4">
+                    <div className="animate-spin rounded-full h-12 w-12 border-4 border-[#825A6D]/20 border-t-[#825A6D] border-r-[#825A6D]"></div>
+                  </div>
+                  <p className="text-base font-medium text-foreground">Loading more artworks...</p>
+                  <p className="mt-1 text-sm text-muted-foreground">Please wait while we fetch more amazing art</p>
+                </div>
+              )}
+              {!isLoading && !hasMore && filteredArtworks.length > 0 && (
+                <div className="text-center px-6 py-8 border-2 border-[#825A6D]/40 rounded-xl bg-card/50 w-full">
+                  <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-[#825A6D]/10 mb-4">
+                    <svg className="w-6 h-6 text-[#825A6D]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                    </svg>
+                  </div>
+                  <p className="text-base font-semibold text-foreground mb-1">You've reached the end of the collection</p>
+                  <p className="text-sm text-muted-foreground">Thank you for exploring all the amazing artworks!</p>
+                </div>
+              )}
+            </div>
           )}
         </>
       )}

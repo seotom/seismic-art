@@ -3,8 +3,8 @@
 "use client";
 
 import { EyeOff, Eye, Trash2, ShieldCheck, Star, StarOff, SquareMousePointer, ExternalLink, Edit } from "lucide-react";
-import { useState, useTransition, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useTransition, useEffect, useRef, useCallback } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   Card,
   CardContent,
@@ -17,49 +17,180 @@ import { Button } from "@/components/ui/button";
 import Image from "next/image";
 import { Artwork } from "@/lib/data";
 import { approveArtwork, deleteArtwork, hideArtwork, unhideArtwork } from "@/app/admin/actions";
-import Link from "next/link";
 import { AdminEditArtModal } from "@/components/AdminEditArtModal";
 
 interface AdminArtworksGridProps {
   initialArtworks: Artwork[];
   filter: string;
-  currentPage: number;
-  totalPages: number;
-  perPage: number;
+  adminInfiniteScrollPerPage: number;
 }
 
 export function AdminArtworksGrid({
   initialArtworks,
   filter,
-  currentPage,
-  totalPages,
-  perPage,
+  adminInfiniteScrollPerPage,
 }: AdminArtworksGridProps) {
+  const searchParams = useSearchParams();
+  const searchTerm = searchParams.get("search") || "";
+  const currentFilter = searchParams.get("filter") || filter;
+  
   const [artworks, setArtworks] = useState<Artwork[]>(initialArtworks);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [isPending, startTransition] = useTransition();
   const [editingArtwork, setEditingArtwork] = useState<Artwork | null>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
+  const [offset, setOffset] = useState(initialArtworks.length);
+  const [isMounted, setIsMounted] = useState(false);
+  const observerTarget = useRef<HTMLDivElement>(null);
   const router = useRouter();
+
+  // Устанавливаем isMounted после монтирования компонента и проверяем, есть ли еще арты
+  useEffect(() => {
+    setIsMounted(true);
+    
+    // Проверяем, есть ли еще арты после начальной загрузки
+    const checkHasMore = async () => {
+      if (initialArtworks.length === 0) {
+        setHasMore(false);
+        return;
+      }
+
+      try {
+        const params = new URLSearchParams({
+          offset: initialArtworks.length.toString(),
+          limit: "1",
+          filter: currentFilter,
+        });
+        if (searchTerm) {
+          params.append("search", searchTerm);
+        }
+
+        const response = await fetch(`/api/admin/artworks?${params.toString()}`);
+        if (response.ok) {
+          const data = await response.json();
+          setHasMore(data.artworks && data.artworks.length > 0);
+        } else {
+          setHasMore(false);
+        }
+      } catch (error) {
+        console.error("Error checking for more artworks:", error);
+        setHasMore(false);
+      }
+    };
+
+    checkHasMore();
+  }, []);
+
+  // Сброс при изменении фильтра или поиска
+  useEffect(() => {
+    setArtworks(initialArtworks);
+    setOffset(initialArtworks.length);
+    setSelectedIds([]);
+    
+    // Проверяем, есть ли еще арты после сброса
+    const checkHasMoreAfterReset = async () => {
+      if (initialArtworks.length === 0) {
+        setHasMore(false);
+        return;
+      }
+
+      try {
+        const params = new URLSearchParams({
+          offset: initialArtworks.length.toString(),
+          limit: "1",
+          filter: currentFilter,
+        });
+        const currentSearchTerm = searchParams.get("search") || "";
+        if (currentSearchTerm) {
+          params.append("search", currentSearchTerm);
+        }
+
+        const response = await fetch(`/api/admin/artworks?${params.toString()}`);
+        if (response.ok) {
+          const data = await response.json();
+          setHasMore(data.artworks && data.artworks.length > 0);
+        } else {
+          setHasMore(false);
+        }
+      } catch (error) {
+        console.error("Error checking for more artworks after reset:", error);
+        setHasMore(false);
+      }
+    };
+
+    checkHasMoreAfterReset();
+  }, [initialArtworks, currentFilter, searchParams]);
+
+  // Загрузка следующих артов
+  const loadMore = useCallback(async () => {
+    if (isLoading || !hasMore) return;
+
+    setIsLoading(true);
+    try {
+      const params = new URLSearchParams({
+        offset: offset.toString(),
+        limit: adminInfiniteScrollPerPage.toString(),
+        filter: currentFilter,
+      });
+      if (searchTerm) {
+        params.append("search", searchTerm);
+      }
+
+      const response = await fetch(`/api/admin/artworks?${params.toString()}`);
+      if (!response.ok) {
+        throw new Error("Failed to fetch artworks");
+      }
+
+      const data = await response.json();
+      const newArtworks = data.artworks || [];
+
+      if (newArtworks.length > 0) {
+        setArtworks((prev) => [...prev, ...newArtworks]);
+        setOffset((prev) => prev + newArtworks.length);
+        setHasMore(data.hasMore);
+      } else {
+        setHasMore(false);
+      }
+    } catch (error) {
+      console.error("Error loading more artworks:", error);
+      setHasMore(false);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [isLoading, hasMore, offset, currentFilter, searchTerm, adminInfiniteScrollPerPage]);
+
+  // Intersection Observer для отслеживания прокрутки
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && hasMore && !isLoading) {
+          loadMore();
+        }
+      },
+      {
+        threshold: 0.1,
+        rootMargin: "100px",
+      }
+    );
+
+    const currentTarget = observerTarget.current;
+    if (currentTarget) {
+      observer.observe(currentTarget);
+    }
+
+    return () => {
+      if (currentTarget) {
+        observer.unobserve(currentTarget);
+      }
+    };
+  }, [hasMore, isLoading, loadMore]);
 
   useEffect(() => {
     setArtworks(initialArtworks);
     setSelectedIds([]);
   }, [initialArtworks]);
-
-  const applyFilter = (arts: Artwork[]) => {
-    switch (filter.toLowerCase()) {
-      case "approved":
-        return arts.filter((art) => art.isApproved && !art.isHidden);
-      case "hidden":
-        return arts.filter((art) => art.isHidden);
-      case "pending":
-        return arts.filter((art) => !art.isApproved && !art.isHidden);
-      case "all":
-      default:
-        return arts;
-    }
-  };
 
   const toggleSelection = (id: number) => {
     setSelectedIds((prev) =>
@@ -82,7 +213,7 @@ export function AdminArtworksGrid({
             ...art,
             createdAt: art.createdAt || artworks.find((a) => a.id === art.id)?.createdAt || "",
           }));
-          setArtworks(applyFilter(updatedWithCreatedAt));
+          setArtworks(updatedWithCreatedAt);
           setSelectedIds([]);
           router.refresh();
         } catch (error) {
@@ -98,12 +229,8 @@ export function AdminArtworksGrid({
     if (confirm(`Are you sure you want to delete ${selectedIds.length} artworks?`)) {
       startTransition(async () => {
         try {
-          const updatedArtworks = await deleteArtwork(selectedIds);
-          const updatedWithCreatedAt = updatedArtworks.map((art) => ({
-            ...art,
-            createdAt: art.createdAt || artworks.find((a) => a.id === art.id)?.createdAt || "",
-          }));
-          setArtworks(applyFilter(updatedWithCreatedAt));
+          await deleteArtwork(selectedIds);
+          setArtworks((prev) => prev.filter((art) => !selectedIds.includes(art.id)));
           setSelectedIds([]);
           router.refresh();
         } catch (error) {
@@ -124,7 +251,7 @@ export function AdminArtworksGrid({
             ...art,
             createdAt: art.createdAt || artworks.find((a) => a.id === art.id)?.createdAt || "",
           }));
-          setArtworks(applyFilter(updatedWithCreatedAt));
+          setArtworks(updatedWithCreatedAt);
           setSelectedIds([]);
           router.refresh();
         } catch (error) {
@@ -145,7 +272,7 @@ export function AdminArtworksGrid({
             ...art,
             createdAt: art.createdAt || artworks.find((a) => a.id === art.id)?.createdAt || "",
           }));
-          setArtworks(applyFilter(updatedWithCreatedAt));
+          setArtworks(updatedWithCreatedAt);
           setSelectedIds([]);
           router.refresh();
         } catch (error) {
@@ -156,47 +283,19 @@ export function AdminArtworksGrid({
     }
   };
 
-  const handleGroupSetLegend = async (setLegend: boolean) => {
-    if (selectedIds.length === 0) return;
-    const action = setLegend ? "select as legends" : "remove from legends";
-    if (confirm(`Are you sure you want to ${action} ${selectedIds.length} artworks?`)) {
-      startTransition(async () => {
-        try {
-          const response = await fetch("/api/set-legend", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ ids: selectedIds, setLegend }),
-          });
-
-          if (!response.ok) {
-            const result = await response.json();
-            throw new Error(result.error || `Failed to ${action}`);
-          }
-
-          const updatedArtworks = artworks.map((art) =>
-            selectedIds.includes(art.id) ? { ...art, isLegend: setLegend } : art
-          );
-          setArtworks(applyFilter(updatedArtworks));
-          setSelectedIds([]);
-          router.refresh();
-        } catch (error) {
-          console.error(`Error ${action} artworks:`, error);
-          alert(`Failed to ${action} artworks`);
-        }
-      });
-    }
-  };
-
   const handleApprove = async (id: number) => {
     if (confirm("Are you sure you want to approve this artwork?")) {
       startTransition(async () => {
         try {
-          const updatedArtworks = await approveArtwork(id);
-          const updatedWithCreatedAt = updatedArtworks.map((art) => ({
-            ...art,
-            createdAt: art.createdAt || artworks.find((a) => a.id === art.id)?.createdAt || "",
-          }));
-          setArtworks(applyFilter(updatedWithCreatedAt));
+          const updatedArtworks = await approveArtwork([id]);
+          const updated = updatedArtworks[0];
+          setArtworks((prev) =>
+            prev.map((art) =>
+              art.id === id
+                ? { ...updated, createdAt: updated.createdAt || art.createdAt }
+                : art
+            )
+          );
           router.refresh();
         } catch (error) {
           console.error("Error approving artwork:", error);
@@ -210,12 +309,8 @@ export function AdminArtworksGrid({
     if (confirm("Are you sure you want to delete this artwork?")) {
       startTransition(async () => {
         try {
-          const updatedArtworks = await deleteArtwork(id);
-          const updatedWithCreatedAt = updatedArtworks.map((art) => ({
-            ...art,
-            createdAt: art.createdAt || artworks.find((a) => a.id === art.id)?.createdAt || "",
-          }));
-          setArtworks(applyFilter(updatedWithCreatedAt));
+          await deleteArtwork([id]);
+          setArtworks((prev) => prev.filter((art) => art.id !== id));
           router.refresh();
         } catch (error) {
           console.error("Error deleting artwork:", error);
@@ -229,12 +324,15 @@ export function AdminArtworksGrid({
     if (confirm("Are you sure you want to hide this artwork?")) {
       startTransition(async () => {
         try {
-          const updatedArtworks = await hideArtwork(id);
-          const updatedWithCreatedAt = updatedArtworks.map((art) => ({
-            ...art,
-            createdAt: art.createdAt || artworks.find((a) => a.id === art.id)?.createdAt || "",
-          }));
-          setArtworks(applyFilter(updatedWithCreatedAt));
+          const updatedArtworks = await hideArtwork([id]);
+          const updated = updatedArtworks[0];
+          setArtworks((prev) =>
+            prev.map((art) =>
+              art.id === id
+                ? { ...updated, createdAt: updated.createdAt || art.createdAt }
+                : art
+            )
+          );
           router.refresh();
         } catch (error) {
           console.error("Error hiding artwork:", error);
@@ -248,45 +346,19 @@ export function AdminArtworksGrid({
     if (confirm("Are you sure you want to unhide this artwork?")) {
       startTransition(async () => {
         try {
-          const updatedArtworks = await unhideArtwork(id);
-          const updatedWithCreatedAt = updatedArtworks.map((art) => ({
-            ...art,
-            createdAt: art.createdAt || artworks.find((a) => a.id === art.id)?.createdAt || "",
-          }));
-          setArtworks(applyFilter(updatedWithCreatedAt));
+          const updatedArtworks = await unhideArtwork([id]);
+          const updated = updatedArtworks[0];
+          setArtworks((prev) =>
+            prev.map((art) =>
+              art.id === id
+                ? { ...updated, createdAt: updated.createdAt || art.createdAt }
+                : art
+            )
+          );
           router.refresh();
         } catch (error) {
           console.error("Error unhiding artwork:", error);
           alert("Failed to unhide artwork");
-        }
-      });
-    }
-  };
-
-  const handleSetLegend = async (id: number, setLegend: boolean) => {
-    const action = setLegend ? "select as legend" : "remove from legends";
-    if (confirm(`Are you sure you want to ${action} this artwork?`)) {
-      startTransition(async () => {
-        try {
-          const response = await fetch("/api/set-legend", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ ids: [id], setLegend }),
-          });
-
-          if (!response.ok) {
-            const result = await response.json();
-            throw new Error(result.error || `Failed to ${action}`);
-          }
-
-          const updatedArtworks = artworks.map((art) =>
-            art.id === id ? { ...art, isLegend: setLegend } : art
-          );
-          setArtworks(applyFilter(updatedArtworks));
-          router.refresh();
-        } catch (error) {
-          console.error(`Error ${action} artwork:`, error);
-          alert(`Failed to ${action} artwork`);
         }
       });
     }
@@ -312,40 +384,7 @@ export function AdminArtworksGrid({
   const canSetLegend = selectedArtworks.some((art) => !art.isLegend);
   const canRemoveLegend = selectedArtworks.some((art) => art.isLegend);
 
-  const handlePageChange = (newPage: number) => {
-    startTransition(() => {
-      const url = new URLSearchParams(window.location.search);
-      url.set("page", newPage.toString());
-      router.push(`/admin?${url.toString()}`);
-    });
-  };
-
   const allSelected = selectedIds.length === artworks.length;
-
-  // Логика для отображения страниц
-  const siblingCount = 3; // 3 страницы слева и справа от текущей для 7 видимых страниц
-  let startPage = 1;
-  let endPage = Math.min(5, totalPages); // Для первой страницы — первые 5
-
-  if (currentPage > 1) {
-    startPage = Math.max(1, currentPage - 3);
-    endPage = Math.min(totalPages, currentPage + 3);
-    if (endPage - startPage < 6) {
-      if (currentPage < totalPages - 3) {
-        endPage = Math.min(totalPages, startPage + 6);
-      } else {
-        startPage = Math.max(1, endPage - 6);
-      }
-    }
-  }
-
-  if (currentPage === totalPages && totalPages > 5) {
-    startPage = Math.max(1, totalPages - 8); // Последние 9 страниц
-    endPage = totalPages;
-  }
-
-  const hasLeftEllipsis = startPage > 1;
-  const hasRightEllipsis = endPage < totalPages;
 
   return (
     <>
@@ -391,27 +430,6 @@ export function AdminArtworksGrid({
               Show Selected ({selectedIds.length})
             </Button>
           )}
-          {/* Закомментировано - функционал Legends отключен */}
-          {/* {canSetLegend && (
-            <Button
-              onClick={() => handleGroupSetLegend(true)}
-              disabled={isPending}
-              className="w-full md:w-auto bg-purple-600 text-white hover:bg-purple-700"
-            >
-              <Star className="w-4 h-4" />
-              Select as Legend ({selectedIds.length})
-            </Button>
-          )}
-          {canRemoveLegend && (
-            <Button
-              onClick={() => handleGroupSetLegend(false)}
-              disabled={isPending}
-              className="w-full md:w-auto bg-purple-800 text-white hover:bg-purple-900"
-            >
-              <Star className="w-4 h-4" />
-              Remove from Legends ({selectedIds.length})
-            </Button>
-          )} */}
           {canDelete && (
             <Button
               onClick={handleGroupDelete}
@@ -483,7 +501,6 @@ export function AdminArtworksGrid({
                     <span className="font-bold">By</span>{" "}
                     {artwork.xPostUrl ? (
                       (() => {
-                        // Извлекаем handle из xPostUrl для создания ссылки на профиль
                         const handleMatch = artwork.xPostUrl.match(/(?:https?:\/\/)?(?:www\.)?(?:x\.com|twitter\.com)\/([^\/\?]+)/i);
                         const handle = handleMatch ? handleMatch[1] : null;
                         const profileUrl = handle ? `https://x.com/${handle}` : artwork.xPostUrl;
@@ -590,64 +607,37 @@ export function AdminArtworksGrid({
                       <Trash2 className="w-4 h-4" />
                       Delete
                     </Button>
-                    {/* Закомментировано - функционал Legends отключен */}
-                    {/* <Button
-                      size="sm"
-                      className={`text-white ${artwork.isLegend ? "bg-sky-900 hover:bg-sky-950" : "bg-sky-700 hover:bg-sky-800"}`}
-                      onClick={() => handleSetLegend(artwork.id, !artwork.isLegend)}
-                      disabled={isPending}
-                    >
-                      {artwork.isLegend ? (
-                        <StarOff className="w-4 h-4" />
-                      ) : (
-                        <Star className="w-4 h-4" />
-                      )}
-                      {artwork.isLegend ? "Remove from Legends" : "Select as Legend"}
-                    </Button> */}
                   </div>
                 </CardFooter>
               </Card>
             ))}
           </section>
 
-          <div className="mt-12 py-12 border-t border-[#825A6D]/30 flex justify-center items-center gap-3">
-            {startPage > 1 && (
-              <Link 
-                href={`/admin?page=1`} 
-                className="px-4 py-2 border border-[#825A6D]/40 rounded-md text-muted-foreground hover:text-[#825A6D] hover:border-[#825A6D] transition-colors"
-              >
-                1
-              </Link>
-            )}
-            {hasLeftEllipsis && <span className="px-3 text-muted-foreground">...</span>}
-            {Array.from({ length: endPage - startPage + 1 }, (_, i) => startPage + i).map((page) => (
-              page === currentPage ? (
-                <span
-                  key={page}
-                  className="px-4 py-2 border border-[#825A6D] rounded-md font-bold text-foreground"
-                >
-                  {page}
-                </span>
-              ) : (
-                <Link 
-                  key={page}
-                  href={`/admin?page=${page}`}
-                  className="px-4 py-2 border border-[#825A6D]/40 rounded-md text-muted-foreground hover:text-[#825A6D] hover:border-[#825A6D] transition-colors"
-                >
-                  {page}
-                </Link>
-              )
-            ))}
-            {hasRightEllipsis && <span className="px-3 text-muted-foreground">...</span>}
-            {endPage < totalPages && (
-              <Link 
-                href={`/admin?page=${totalPages}`} 
-                className="px-4 py-2 border border-[#825A6D]/40 rounded-md text-muted-foreground hover:text-[#825A6D] hover:border-[#825A6D] transition-colors"
-              >
-                {totalPages}
-              </Link>
-            )}
-          </div>
+          {/* Элемент для отслеживания прокрутки */}
+          {isMounted && (
+            <div ref={observerTarget} className="mt-12 py-12 border-t border-[#825A6D]/30 flex items-center justify-center">
+              {isLoading && (
+                <div className="text-center w-full">
+                  <div className="inline-flex items-center justify-center mb-4">
+                    <div className="animate-spin rounded-full h-12 w-12 border-4 border-[#825A6D]/20 border-t-[#825A6D] border-r-[#825A6D]"></div>
+                  </div>
+                  <p className="text-base font-medium text-foreground">Loading more artworks...</p>
+                  <p className="mt-1 text-sm text-muted-foreground">Please wait while we fetch more amazing art</p>
+                </div>
+              )}
+              {!isLoading && !hasMore && artworks.length > 0 && (
+                <div className="text-center px-6 py-8 border-2 border-[#825A6D]/40 rounded-xl bg-card/50 w-full">
+                  <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-[#825A6D]/10 mb-4">
+                    <svg className="w-6 h-6 text-[#825A6D]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                    </svg>
+                  </div>
+                  <p className="text-base font-semibold text-foreground mb-1">You've reached the end of the collection</p>
+                  <p className="text-sm text-muted-foreground">Thank you for exploring all the amazing artworks!</p>
+                </div>
+              )}
+            </div>
+          )}
         </>
       )}
       <AdminEditArtModal

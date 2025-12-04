@@ -9,7 +9,7 @@ import { Artwork, ArtworkRow } from "@/lib/data";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import ClientLogoutForm from "./ClientLogoutForm";
-import { ADMIN_DISCORD_IDS, ADMIN_PER_PAGE } from "@/lib/constants";
+import { ADMIN_DISCORD_IDS, ADMIN_PER_PAGE, ADMIN_INFINITE_SCROLL_PER_PAGE } from "@/lib/constants";
 import { supabaseAdmin } from "@/lib/db";
 import AdminPageClient from "./AdminPageClient";
 import { BackgroundPattern } from "@/components/BackgroundPattern";
@@ -20,7 +20,7 @@ export const revalidate = 0;
 export default async function AdminPage({
   searchParams,
 }: {
-  searchParams: Promise<{ search?: string; filter?: string; page?: string }>;
+  searchParams: Promise<{ search?: string; filter?: string }>;
 }) {
   const cookieStore = await cookies();
   const discordId = cookieStore.get("discord_id")?.value;
@@ -32,7 +32,6 @@ export default async function AdminPage({
   const resolvedSearchParams = await searchParams;
   const searchTerm = resolvedSearchParams.search || "";
   const filter = resolvedSearchParams.filter || "all";
-  const page = parseInt(resolvedSearchParams.page || "1", 10) || 1;
   const perPage = ADMIN_PER_PAGE;
 
   // Получаем счетчики для разных статусов
@@ -96,12 +95,12 @@ export default async function AdminPage({
 
   const totalCount = count || 0;
 
-  // Получаем данные с пагинацией
+  // Получаем только первую порцию данных для начальной загрузки
   let dataQuery = supabaseAdmin
     .from("artworks")
     .select("id, title, description, image_url, username, x_post_url, is_approved, is_hidden, is_legend, created_at")
     .order("id", { ascending: false })
-    .range((page - 1) * perPage, page * perPage - 1);
+    .range(0, perPage - 1);
 
   // Применяем те же фильтры
   switch (filter.toLowerCase()) {
@@ -145,8 +144,6 @@ export default async function AdminPage({
     isLegend: artwork.is_legend,
     createdAt: artwork.created_at,
   }));
-
-  const totalPages = Math.ceil(totalCount / perPage);
 
   return (
     <div className="min-h-screen relative">
@@ -193,9 +190,7 @@ export default async function AdminPage({
         <AdminArtworksGrid
           initialArtworks={mappedArtworks}
           filter={filter}
-          currentPage={page}
-          totalPages={totalPages}
-          perPage={perPage}
+          adminInfiniteScrollPerPage={ADMIN_INFINITE_SCROLL_PER_PAGE}
         />
       </div>
 

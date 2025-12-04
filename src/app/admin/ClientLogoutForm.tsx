@@ -3,7 +3,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { LogOut } from "lucide-react";
+import { LogOut, Home } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 // Закомментировано - ссылки на Legends и Leaderboard убраны
@@ -104,6 +104,15 @@ export default function ClientLogoutForm() {
           {votingEnabled ? <ToggleRight className="w-4 h-4" /> : <ToggleLeft className="w-4 h-4" />}
           {isToggling ? "Toggling..." : votingEnabled ? "Disable Voting" : "Enable Voting"}
         </Button> */}
+        <Button
+          variant="outline"
+          type="button"
+          className="bg-[#825A6D] text-white border-[#825A6D] hover:bg-[#825A6D]/90 hover:border-[#825A6D]/90 w-full md:w-auto text-center md:ps-4"
+          onClick={() => window.open("/", "_blank", "noopener,noreferrer")}
+        >
+          <Home className="w-4 h-4" />
+          Main Page
+        </Button>
         <Button
           variant="outline"
           type="submit"
