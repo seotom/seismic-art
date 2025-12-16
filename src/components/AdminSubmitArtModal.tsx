@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { X, FilePlus2, Upload } from "lucide-react";
 import { useState, useEffect } from "react";
+import { extractXHandle as extractXHandleFromUrl } from "@/lib/url-sanitizer";
 
 interface AdminSubmitArtModalProps {
   isOpen: boolean;
@@ -52,7 +53,7 @@ export function AdminSubmitArtModal({ isOpen, onClose, onSuccess }: AdminSubmitA
   // Функция для извлечения X handle из URL (использует безопасную утилиту)
   const extractXHandle = (url: string): string | null => {
     if (!url) return null;
-    const handle = safeExtractXHandle(url);
+    const handle = extractXHandleFromUrl(url);
     return handle ? `@${handle}` : null;
   };
 

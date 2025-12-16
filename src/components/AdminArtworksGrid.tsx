@@ -210,7 +210,7 @@ export function AdminArtworksGrid({
       startTransition(async () => {
         try {
           const updatedArtworks = await approveArtwork(selectedIds);
-          const updatedWithCreatedAt = updatedArtworks.map((art) => ({
+          const updatedWithCreatedAt = updatedArtworks.map((art: Artwork) => ({
             ...art,
             createdAt: art.createdAt || artworks.find((a) => a.id === art.id)?.createdAt || "",
           }));
@@ -248,7 +248,7 @@ export function AdminArtworksGrid({
       startTransition(async () => {
         try {
           const updatedArtworks = await hideArtwork(selectedIds);
-          const updatedWithCreatedAt = updatedArtworks.map((art) => ({
+          const updatedWithCreatedAt = updatedArtworks.map((art: Artwork) => ({
             ...art,
             createdAt: art.createdAt || artworks.find((a) => a.id === art.id)?.createdAt || "",
           }));
@@ -269,7 +269,7 @@ export function AdminArtworksGrid({
       startTransition(async () => {
         try {
           const updatedArtworks = await unhideArtwork(selectedIds);
-          const updatedWithCreatedAt = updatedArtworks.map((art) => ({
+          const updatedWithCreatedAt = updatedArtworks.map((art: Artwork) => ({
             ...art,
             createdAt: art.createdAt || artworks.find((a) => a.id === art.id)?.createdAt || "",
           }));
