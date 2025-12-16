@@ -5,6 +5,7 @@
 import { EyeOff, Eye, Trash2, ShieldCheck, Star, StarOff, SquareMousePointer, ExternalLink, Edit } from "lucide-react";
 import { useState, useTransition, useEffect, useRef, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { sanitizeUrl, extractXHandle, createXProfileUrl } from "@/lib/url-sanitizer";
 import {
   Card,
   CardContent,
@@ -501,38 +502,56 @@ export function AdminArtworksGrid({
                     <span className="font-bold">By</span>{" "}
                     {artwork.xPostUrl ? (
                       (() => {
-                        const handleMatch = artwork.xPostUrl.match(/(?:https?:\/\/)?(?:www\.)?(?:x\.com|twitter\.com)\/([^\/\?]+)/i);
-                        const handle = handleMatch ? handleMatch[1] : null;
-                        const profileUrl = handle ? `https://x.com/${handle}` : artwork.xPostUrl;
+                        // Безопасно извлекаем handle из xPostUrl
+                        const handle = extractXHandle(artwork.xPostUrl);
+                        const profileUrl = handle ? createXProfileUrl(handle) : null;
                         
-                        return (
-                          <a
-                            href={profileUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-foreground hover:text-[#825A6D] transition-colors font-medium underline decoration-dotted underline-offset-2"
-                          >
-                            {artwork.username}
-                          </a>
-                        );
+                        // Безопасно санитизируем URL перед использованием
+                        const safeProfileUrl = profileUrl || sanitizeUrl(artwork.xPostUrl);
+                        
+                        if (safeProfileUrl) {
+                          return (
+                            <a
+                              href={safeProfileUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-foreground hover:text-[#825A6D] transition-colors font-medium underline decoration-dotted underline-offset-2"
+                            >
+                              {artwork.username}
+                            </a>
+                          );
+                        }
+                        
+                        // Если URL невалиден, просто показываем username без ссылки
+                        return <span>{artwork.username}</span>;
                       })()
                     ) : (
                       artwork.username
                     )}
                   </div>
-                  {artwork.xPostUrl && (
-                    <div className="mb-3">
-                      <a
-                        href={artwork.xPostUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center gap-1 text-foreground hover:text-[#825A6D] transition-colors underline decoration-dotted underline-offset-2"
-                      >
-                        <ExternalLink className="w-3 h-3" />
-                        <span className="font-medium">Link to X proof</span>
-                      </a>
-                    </div>
-                  )}
+                  {artwork.xPostUrl && (() => {
+                    // Безопасно санитизируем URL перед использованием
+                    const safeXPostUrl = sanitizeUrl(artwork.xPostUrl);
+                    
+                    if (safeXPostUrl) {
+                      return (
+                        <div className="mb-3">
+                          <a
+                            href={safeXPostUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center gap-1 text-foreground hover:text-[#825A6D] transition-colors underline decoration-dotted underline-offset-2"
+                          >
+                            <ExternalLink className="w-3 h-3" />
+                            <span className="font-medium">Link to X proof</span>
+                          </a>
+                        </div>
+                      );
+                    }
+                    
+                    // Если URL невалиден, не показываем ссылку
+                    return null;
+                  })()}
                   <div className="font-bold mb-3">
                     Status: {artwork.isApproved ? "Approved" : "Pending"}{" "}
                     {artwork.isHidden && "(Hidden)"}{" "}

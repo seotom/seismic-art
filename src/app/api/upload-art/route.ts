@@ -7,6 +7,7 @@ import { transliterate } from "transliteration";
 import { supabaseAdmin } from "@/lib/db";
 import { uploadFile } from "@/lib/storage";
 import { ADMIN_DISCORD_IDS } from "@/lib/constants";
+import { createRateLimitMiddleware, rateLimitConfigs } from "@/lib/rate-limit";
 
 // Функция для санирования имени файла
 const sanitizeFileName = (fileName: string): string => {
@@ -20,6 +21,13 @@ const sanitizeFileName = (fileName: string): string => {
 
 export async function POST(request: NextRequest) {
   try {
+    // Rate limiting
+    const rateLimit = createRateLimitMiddleware(rateLimitConfigs.upload);
+    const rateLimitResponse = await rateLimit(request);
+    if (rateLimitResponse) {
+      return rateLimitResponse;
+    }
+
     const formData = await request.formData();
     const file = formData.get("file") as File;
     const title = formData.get("title") as string;
@@ -27,9 +35,25 @@ export async function POST(request: NextRequest) {
     const discordUsername = formData.get("discord_username") as string;
     const xPostUrl = formData.get("x_post_url") as string | null;
 
-    if (!file || !title || !discordUsername) {
-      return NextResponse.json({ error: "All required fields are required" }, { status: 400 });
+    // Валидация файла
+    if (!file || !(file instanceof File)) {
+      return NextResponse.json({ error: "File is required" }, { status: 400 });
     }
+
+    // Валидация остальных полей
+    const { uploadArtworkSchema, validateRequest } = await import("@/lib/validation");
+    const validation = validateRequest(uploadArtworkSchema, {
+      title,
+      description: description || "",
+      discord_username: discordUsername,
+      x_post_url: xPostUrl,
+    });
+    
+    if (!validation.success) {
+      return NextResponse.json({ error: validation.error }, { status: 400 });
+    }
+    
+    const { title: validatedTitle, description: validatedDescription, discord_username: validatedDiscordUsername, x_post_url: validatedXPostUrl } = validation.data;
 
     // Получаем discord_id из кук
     const cookies = request.headers.get("cookie") || "";
@@ -95,7 +119,24 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "File size exceeds 10 MB limit. Try to compress it." }, { status: 400 });
     }
 
+    // Проверка MIME типа файла
+    const allowedMimeTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp', 'image/bmp'];
+    if (!allowedMimeTypes.includes(file.type.toLowerCase())) {
+      return NextResponse.json({ error: "Invalid file type. Only images are allowed (JPEG, PNG, GIF, WebP, BMP)" }, { status: 400 });
+    }
+
     const fileBuffer = Buffer.from(await file.arrayBuffer());
+    
+    // Проверка магических байтов (проверка, что файл действительно изображение)
+    try {
+      const metadata = await sharp(fileBuffer).metadata();
+      if (!metadata || !metadata.width || !metadata.height) {
+        return NextResponse.json({ error: "File is not a valid image" }, { status: 400 });
+      }
+    } catch (error) {
+      console.error("Error validating image:", error);
+      return NextResponse.json({ error: "File is not a valid image or is corrupted" }, { status: 400 });
+    }
     const compressedImage = await sharp(fileBuffer)
       .webp({ quality: 80 })
       .toBuffer();
@@ -106,16 +147,16 @@ export async function POST(request: NextRequest) {
     // Загружаем файл в Supabase Storage
     const publicUrl = await uploadFile(compressedImage, sanitizedFileName);
 
-    // Вставляем запись в базу
+    // Вставляем запись в базу (используем валидированные данные)
     const { data: newArtworkData, error: insertError } = await supabaseAdmin
       .from("artworks")
       .insert({
-        title,
-        description,
+        title: validatedTitle,
+        description: validatedDescription,
         image_url: publicUrl,
-        username: discordUsername,
+        username: validatedDiscordUsername,
         discord_id: discordId,
-        x_post_url: xPostUrl || null,
+        x_post_url: validatedXPostUrl || null,
         is_approved: false,
         is_hidden: false,
       })

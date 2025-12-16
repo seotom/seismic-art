@@ -2,19 +2,25 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/db";
+import { artworkIdSchema, validateRequest } from "@/lib/validation";
+import { createRateLimitMiddleware, rateLimitConfigs, getUserIdentifier, getClientIdentifier } from "@/lib/rate-limit";
 
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
-    const artworkId = searchParams.get("artworkId");
-    if (!artworkId) {
-      return NextResponse.json({ error: "Missing artworkId" }, { status: 400 });
+    const artworkIdParam = searchParams.get("artworkId");
+    
+    // Валидация artworkId
+    const validation = validateRequest(artworkIdSchema, artworkIdParam);
+    if (!validation.success) {
+      return NextResponse.json({ error: validation.error }, { status: 400 });
     }
+    const artworkId = validation.data;
 
     const { count, error } = await supabaseAdmin
       .from("votes")
       .select("*", { count: "exact", head: true })
-      .eq("artwork_id", parseInt(artworkId));
+      .eq("artwork_id", artworkId);
 
     if (error) {
       console.error("Error counting votes:", error);
@@ -31,11 +37,22 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const { artworkId } = await request.json();
-
-    if (!artworkId) {
-      return NextResponse.json({ error: "Artwork ID is required" }, { status: 400 });
+    // Rate limiting
+    const rateLimit = createRateLimitMiddleware(rateLimitConfigs.vote);
+    const rateLimitResponse = await rateLimit(request);
+    if (rateLimitResponse) {
+      return rateLimitResponse;
     }
+
+    const body = await request.json();
+    
+    // Валидация входных данных
+    const { voteArtworkSchema } = await import("@/lib/validation");
+    const validation = validateRequest(voteArtworkSchema, body);
+    if (!validation.success) {
+      return NextResponse.json({ error: validation.error }, { status: 400 });
+    }
+    const { artworkId } = validation.data;
 
     const discordId = request.cookies.get("discord_id")?.value;
     if (!discordId) {
@@ -137,11 +154,15 @@ export async function POST(request: NextRequest) {
 
 export async function DELETE(request: NextRequest) {
   try {
-    const { artworkId } = await request.json();
-
-    if (!artworkId) {
-      return NextResponse.json({ error: "Artwork ID is required" }, { status: 400 });
+    const body = await request.json();
+    
+    // Валидация входных данных
+    const { voteArtworkSchema } = await import("@/lib/validation");
+    const validation = validateRequest(voteArtworkSchema, body);
+    if (!validation.success) {
+      return NextResponse.json({ error: validation.error }, { status: 400 });
     }
+    const { artworkId } = validation.data;
 
     const discordId = request.cookies.get("discord_id")?.value;
     if (!discordId) {

@@ -2,12 +2,23 @@
 
 import { Button } from "@/components/ui/button";
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
+import { ADMIN_DISCORD_IDS } from "@/lib/constants";
 
 export default async function LoginPage({
   searchParams,
 }: {
   searchParams: Promise<{ error?: string }>;
 }) {
+  // Проверяем, авторизован ли пользователь как админ
+  const cookieStore = await cookies();
+  const discordId = cookieStore.get("discord_id")?.value;
+
+  // Если пользователь уже авторизован как админ, редиректим на админку
+  if (discordId && ADMIN_DISCORD_IDS.includes(discordId)) {
+    redirect("/admin");
+  }
+
   const params = await searchParams;
   const errorParam = params.error;
   let errorMessage: string | null = null;

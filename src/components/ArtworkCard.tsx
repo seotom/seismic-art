@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import Image from "next/image";
 import { ExternalLink } from "lucide-react";
+import { sanitizeUrl, extractXHandle, createXProfileUrl } from "@/lib/url-sanitizer";
 // Закомментировано - иконки для голосования больше не используются
 // import { ArrowUp, ArrowDown, HelpCircle } from "lucide-react";
 // import { Button } from "@/components/ui/button";
@@ -231,39 +232,56 @@ export function ArtworkCard({ id, title, description, image, username, xPostUrl,
           <span className="font-bold">By</span>{" "}
           {xPostUrl ? (
             (() => {
-              // Извлекаем handle из xPostUrl для создания ссылки на профиль
-              const handleMatch = xPostUrl.match(/(?:https?:\/\/)?(?:www\.)?(?:x\.com|twitter\.com)\/([^\/\?]+)/i);
-              const handle = handleMatch ? handleMatch[1] : null;
-              const profileUrl = handle ? `https://x.com/${handle}` : xPostUrl;
+              // Безопасно извлекаем handle из xPostUrl
+              const handle = extractXHandle(xPostUrl);
+              const profileUrl = handle ? createXProfileUrl(handle) : null;
               
-              return (
-                <a
-                  href={profileUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-foreground hover:text-[#825A6D] transition-colors font-medium underline decoration-dotted underline-offset-2"
-                >
-                  {username}
-                </a>
-              );
+              // Безопасно санитизируем URL перед использованием
+              const safeProfileUrl = profileUrl || sanitizeUrl(xPostUrl);
+              
+              if (safeProfileUrl) {
+                return (
+                  <a
+                    href={safeProfileUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-foreground hover:text-[#825A6D] transition-colors font-medium underline decoration-dotted underline-offset-2"
+                  >
+                    {username}
+                  </a>
+                );
+              }
+              
+              // Если URL невалиден, просто показываем username без ссылки
+              return <span>{username}</span>;
             })()
           ) : (
             username
           )}
         </div>
-        {xPostUrl && (
-          <div className="mb-3">
-            <a
-              href={xPostUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-1 text-foreground hover:text-[#825A6D] transition-colors underline decoration-dotted underline-offset-2"
-            >
-              <ExternalLink className="w-3 h-3" />
-              <span className="font-medium">Link to X proof</span>
-            </a>
-          </div>
-        )}
+        {xPostUrl && (() => {
+          // Безопасно санитизируем URL перед использованием
+          const safeXPostUrl = sanitizeUrl(xPostUrl);
+          
+          if (safeXPostUrl) {
+            return (
+              <div className="mb-3">
+                <a
+                  href={safeXPostUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-1 text-foreground hover:text-[#825A6D] transition-colors underline decoration-dotted underline-offset-2"
+                >
+                  <ExternalLink className="w-3 h-3" />
+                  <span className="font-medium">Link to X proof</span>
+                </a>
+              </div>
+            );
+          }
+          
+          // Если URL невалиден, не показываем ссылку
+          return null;
+        })()}
         <div>
           <span className="font-bold">Uploaded (UTC):</span> {displayDate}
         </div>

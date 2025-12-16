@@ -38,19 +38,21 @@ export async function POST(request: NextRequest) {
 
     // Обновляем cookies vote_count и vote_limit
     const response = NextResponse.json({ voteCount: voteCount || 0, vote_limit: voteLimit }, { status: 200 });
+    // Эти cookies используются на клиенте для UI, поэтому httpOnly: false
+    // Но защищены через sameSite: strict для защиты от CSRF
     response.cookies.set("vote_count", String(voteCount ?? 0), {
       path: "/",
       maxAge: 60 * 60 * 24 * 7,
       secure: true,
-      httpOnly: false,
-      sameSite: "strict",
+      httpOnly: false,  // Используется на клиенте
+      sameSite: "strict",  // ✅ Защита от CSRF
     });
     response.cookies.set("vote_limit", String(voteLimit ?? 0), {
       path: "/",
       maxAge: 60 * 60 * 24 * 7,
       secure: true,
-      httpOnly: false,
-      sameSite: "strict",
+      httpOnly: false,  // Используется на клиенте
+      sameSite: "strict",  // ✅ Защита от CSRF
     });
 
     return response;

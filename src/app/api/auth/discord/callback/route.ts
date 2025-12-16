@@ -1,7 +1,6 @@
 // src/app/api/auth/discord/callback/route.ts
 
 import { NextRequest, NextResponse } from "next/server";
-import { cookies } from "next/headers";
 import { 
   SEISMIC_GUILD_ID,
   ADMIN_DISCORD_IDS,
@@ -18,6 +17,7 @@ import {
   MODS_ROLE_ID,
 } from "@/lib/constants";
 import { supabaseAdmin } from "@/lib/db";
+import { createRateLimitMiddleware, rateLimitConfigs } from "@/lib/rate-limit";
 
 // Сопоставление ID ролей с их названиями
 const ROLE_MAP: { [key: string]: string } = {
@@ -60,6 +60,13 @@ const VOTE_LIMITS: { [key: string]: number } = {
 };
 
 export async function GET(request: NextRequest) {
+  // Rate limiting для авторизации
+  const rateLimit = createRateLimitMiddleware(rateLimitConfigs.auth);
+  const rateLimitResponse = await rateLimit(request);
+  if (rateLimitResponse) {
+    return rateLimitResponse;
+  }
+
   const requestUrl = new URL(request.url);
   const code = requestUrl.searchParams.get("code");
   const state = requestUrl.searchParams.get("state"); // Получаем state
@@ -313,26 +320,102 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  const cookieStore = await cookies();
-  cookieStore.set("discord_access_token", accessToken, { path: "/", maxAge: expiresIn, secure: true, httpOnly: false });
-  cookieStore.set("discord_refresh_token", refreshToken, { path: "/", maxAge: expiresIn, secure: true, httpOnly: false });
-  cookieStore.set("discord_username", userData.username, { path: "/", maxAge: expiresIn, secure: true });
-  cookieStore.set("discord_id", discordId, { path: "/", maxAge: expiresIn, secure: true });
-  cookieStore.set("discord_role", userRole, { path: "/", maxAge: expiresIn, secure: true });
-  cookieStore.set("discord_roles", JSON.stringify(userRoles), { path: "/", maxAge: expiresIn, secure: true });
-  cookieStore.set("has_art_submission_role", hasArtSubmissionRole.toString(), { path: "/", maxAge: expiresIn, secure: true });
-  cookieStore.set("has_voting_role", hasVotingRole.toString(), { path: "/", maxAge: expiresIn, secure: true });
-  cookieStore.set("upload_limit", String(uploadLimit ?? 0), { path: "/", maxAge: expiresIn, secure: true });
-  cookieStore.set("vote_limit", String(voteLimit ?? 0), { path: "/", maxAge: expiresIn, secure: true });
-  cookieStore.set("submitted_count", String(submittedCount ?? 0), { path: "/", maxAge: expiresIn, secure: true });
-
-  // Редирект в зависимости от state
+  // Определяем URL редиректа до создания ответа
+  let redirectUrl: string;
   if (state === "admin") {
     if (!ADMIN_DISCORD_IDS.includes(discordId)) {
-      return NextResponse.redirect(`${baseUrl}/admin/login?error=not_admin`);
+      redirectUrl = `${baseUrl}/admin/login?error=not_admin`;
+    } else {
+      redirectUrl = `${baseUrl}/admin`;
     }
-    return NextResponse.redirect(`${baseUrl}/admin`);
   } else {
-    return NextResponse.redirect(`${baseUrl}/`);
+    redirectUrl = `${baseUrl}/`;
   }
+
+  // Создаём редирект-ответ
+  const redirectResponse = NextResponse.redirect(redirectUrl);
+
+  // Устанавливаем cookies напрямую в ответ редиректа
+  // ВАЖНО: Используем sameSite: "lax" для OAuth callback, чтобы cookies могли быть установлены при редиректе с внешнего домена
+  // Критически важные токены - только httpOnly для защиты от XSS
+  redirectResponse.cookies.set("discord_access_token", accessToken, { 
+    path: "/", 
+    maxAge: expiresIn, 
+    secure: true, 
+    httpOnly: true,  // ✅ ИСПРАВЛЕНО: защита от XSS
+    sameSite: "lax"  // ✅ ИСПРАВЛЕНО: "lax" для OAuth callback (позволяет установку при редиректе)
+  });
+  redirectResponse.cookies.set("discord_refresh_token", refreshToken, { 
+    path: "/", 
+    maxAge: expiresIn, 
+    secure: true, 
+    httpOnly: true,  // ✅ ИСПРАВЛЕНО: защита от XSS
+    sameSite: "lax"  // ✅ ИСПРАВЛЕНО: "lax" для OAuth callback
+  });
+  // Публичные данные - доступны для клиента, но с защитой sameSite
+  redirectResponse.cookies.set("discord_username", userData.username, { 
+    path: "/", 
+    maxAge: expiresIn, 
+    secure: true, 
+    httpOnly: false,  // Используется на клиенте для отображения
+    sameSite: "lax"  // ✅ ИСПРАВЛЕНО: "lax" для OAuth callback
+  });
+  redirectResponse.cookies.set("discord_id", discordId, { 
+    path: "/", 
+    maxAge: expiresIn, 
+    secure: true, 
+    httpOnly: false,  // Используется на клиенте для проверки прав
+    sameSite: "lax"  // ✅ ИСПРАВЛЕНО: "lax" для OAuth callback
+  });
+  redirectResponse.cookies.set("discord_role", userRole, { 
+    path: "/", 
+    maxAge: expiresIn, 
+    secure: true, 
+    httpOnly: false,  // Используется на клиенте для отображения
+    sameSite: "lax"  // ✅ ИСПРАВЛЕНО: "lax" для OAuth callback
+  });
+  redirectResponse.cookies.set("discord_roles", JSON.stringify(userRoles), { 
+    path: "/", 
+    maxAge: expiresIn, 
+    secure: true, 
+    httpOnly: false,  // Используется на клиенте для отображения
+    sameSite: "lax"  // ✅ ИСПРАВЛЕНО: "lax" для OAuth callback
+  });
+  redirectResponse.cookies.set("has_art_submission_role", hasArtSubmissionRole.toString(), { 
+    path: "/", 
+    maxAge: expiresIn, 
+    secure: true, 
+    httpOnly: false,  // Используется на клиенте для UI
+    sameSite: "lax"  // ✅ ИСПРАВЛЕНО: "lax" для OAuth callback
+  });
+  redirectResponse.cookies.set("has_voting_role", hasVotingRole.toString(), { 
+    path: "/", 
+    maxAge: expiresIn, 
+    secure: true, 
+    httpOnly: false,  // Используется на клиенте для UI
+    sameSite: "lax"  // ✅ ИСПРАВЛЕНО: "lax" для OAuth callback
+  });
+  redirectResponse.cookies.set("upload_limit", String(uploadLimit ?? 0), { 
+    path: "/", 
+    maxAge: expiresIn, 
+    secure: true, 
+    httpOnly: false,  // Используется на клиенте для UI
+    sameSite: "lax"  // ✅ ИСПРАВЛЕНО: "lax" для OAuth callback
+  });
+  redirectResponse.cookies.set("vote_limit", String(voteLimit ?? 0), { 
+    path: "/", 
+    maxAge: expiresIn, 
+    secure: true, 
+    httpOnly: false,  // Используется на клиенте для UI
+    sameSite: "lax"  // ✅ ИСПРАВЛЕНО: "lax" для OAuth callback
+  });
+  redirectResponse.cookies.set("submitted_count", String(submittedCount ?? 0), { 
+    path: "/", 
+    maxAge: expiresIn, 
+    secure: true, 
+    httpOnly: false,  // Используется на клиенте для UI
+    sameSite: "lax"  // ✅ ИСПРАВЛЕНО: "lax" для OAuth callback
+  });
+
+  return redirectResponse;
 }

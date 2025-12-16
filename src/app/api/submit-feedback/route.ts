@@ -1,32 +1,26 @@
 // src/app/api/submit-feedback/route.ts
 
 import { NextRequest, NextResponse } from "next/server";
+import { feedbackSchema, validateRequest } from "@/lib/validation";
+import { createRateLimitMiddleware, rateLimitConfigs } from "@/lib/rate-limit";
 
 export async function POST(request: NextRequest) {
   try {
-    const { name, discordX, message } = await request.json();
-
-    // Валидация
-    if (!name || !name.trim()) {
-      return NextResponse.json(
-        { error: "Name is required" },
-        { status: 400 }
-      );
+    // Rate limiting
+    const rateLimit = createRateLimitMiddleware(rateLimitConfigs.feedback);
+    const rateLimitResponse = await rateLimit(request);
+    if (rateLimitResponse) {
+      return rateLimitResponse;
     }
 
-    if (!discordX || !discordX.trim()) {
-      return NextResponse.json(
-        { error: "Discord Username is required" },
-        { status: 400 }
-      );
+    const body = await request.json();
+    
+    // Валидация входных данных
+    const validation = validateRequest(feedbackSchema, body);
+    if (!validation.success) {
+      return NextResponse.json({ error: validation.error }, { status: 400 });
     }
-
-    if (!message || !message.trim()) {
-      return NextResponse.json(
-        { error: "Message is required" },
-        { status: 400 }
-      );
-    }
+    const { name, discordX, message } = validation.data;
 
     // Получаем Discord webhook URL из переменных окружения
     const discordWebhookUrl = process.env.DISCORD_FEEDBACK_WEBHOOK_URL;
@@ -53,19 +47,19 @@ export async function POST(request: NextRequest) {
           fields: [
             {
               name: "Name",
-              value: name.trim(),
+              value: name,
               inline: true,
             },
             {
               name: "Discord Username",
-              value: discordX.trim(),
+              value: discordX,
               inline: true,
             },
             {
               name: "Message",
-              value: message.trim().length > 1000 
-                ? message.trim().substring(0, 1000) + "..."
-                : message.trim(),
+              value: message.length > 1000 
+                ? message.substring(0, 1000) + "..."
+                : message,
               inline: false,
             },
           ],

@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { Artwork } from "@/lib/data";
 import { supabaseAdmin } from "@/lib/db";
 import { deleteFileByUrl } from "@/lib/storage";
+import { manageArtworkSchema, validateRequest } from "@/lib/validation";
 
 // Интерфейс для данных, возвращаемых из базы
 interface ArtworkRow {
@@ -53,8 +54,14 @@ export async function GET() {
 
 export async function PUT(request: NextRequest) {
   try {
-    const { id } = await request.json();
-    const ids = Array.isArray(id) ? id : [id];
+    const body = await request.json();
+    
+    // Валидация входных данных
+    const validation = validateRequest(manageArtworkSchema, body);
+    if (!validation.success) {
+      return NextResponse.json({ error: validation.error }, { status: 400 });
+    }
+    const ids = validation.data.id;
 
     const { error: updateError } = await supabaseAdmin
       .from("artworks")
@@ -98,8 +105,14 @@ export async function PUT(request: NextRequest) {
 
 export async function DELETE(request: NextRequest) {
   try {
-    const { id } = await request.json();
-    const ids = Array.isArray(id) ? id : [id];
+    const body = await request.json();
+    
+    // Валидация входных данных
+    const validation = validateRequest(manageArtworkSchema, body);
+    if (!validation.success) {
+      return NextResponse.json({ error: validation.error }, { status: 400 });
+    }
+    const ids = validation.data.id;
 
     // Получаем image_url для всех артов, которые собираемся удалить
     const { data: artworksToDelete, error: fetchError } = await supabaseAdmin

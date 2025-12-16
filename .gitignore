@@ -28,6 +28,15 @@ public/storage/
 .DS_Store
 *.pem
 
+# shell configuration files (should not be in project)
+.bashrc
+.bash_logout
+.bash_profile
+.bash_aliases
+.profile
+.zshrc
+.zprofile
+
 # debug
 npm-debug.log*
 yarn-debug.log*
@@ -46,3 +55,7 @@ next-env.d.ts
 data/*
 .env
 .env.local
+
+# Documentation files (excluded from repository)
+SECURITY_ANALYSIS.md
+SUPABASE_MIGRATION.md

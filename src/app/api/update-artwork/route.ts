@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { ADMIN_DISCORD_IDS } from "@/lib/constants";
 import { supabaseAdmin } from "@/lib/db";
+import { updateArtworkSchema, validateRequest } from "@/lib/validation";
 
 export async function PUT(request: NextRequest) {
   try {
@@ -15,23 +16,23 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { id, title, description, username, xPostUrl } = await request.json();
-
-    if (!id || !title || !username) {
-      return NextResponse.json(
-        { error: "ID, title, and username are required" },
-        { status: 400 }
-      );
+    const body = await request.json();
+    
+    // Валидация входных данных
+    const validation = validateRequest(updateArtworkSchema, body);
+    if (!validation.success) {
+      return NextResponse.json({ error: validation.error }, { status: 400 });
     }
+    const { id, title, description, username, xPostUrl } = validation.data;
 
-    // Обновляем арт в базе данных
+    // Обновляем арт в базе данных (данные уже валидированы и обработаны)
     const { error: updateError } = await supabaseAdmin
       .from("artworks")
       .update({
-        title: title.trim(),
-        description: description?.trim() || "",
-        username: username.trim(),
-        x_post_url: xPostUrl?.trim() || null,
+        title,
+        description: description || "",
+        username,
+        x_post_url: xPostUrl || null,
       })
       .eq("id", id);
 

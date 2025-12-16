@@ -49,28 +49,11 @@ export function AdminSubmitArtModal({ isOpen, onClose, onSuccess }: AdminSubmitA
     }
   }, [isOpen]);
 
-  // Функция для извлечения X handle из URL
+  // Функция для извлечения X handle из URL (использует безопасную утилиту)
   const extractXHandle = (url: string): string | null => {
     if (!url) return null;
-    
-    try {
-      // Паттерны для X/Twitter URL
-      // https://x.com/username/status/...
-      // https://twitter.com/username/status/...
-      // x.com/username/status/...
-      // twitter.com/username/status/...
-      const pattern = /(?:https?:\/\/)?(?:www\.)?(?:x\.com|twitter\.com)\/([^\/\?]+)/i;
-      const match = url.match(pattern);
-      
-      if (match && match[1]) {
-        return `@${match[1]}`;
-      }
-      
-      return null;
-    } catch (error) {
-      console.error("Error extracting X handle:", error);
-      return null;
-    }
+    const handle = safeExtractXHandle(url);
+    return handle ? `@${handle}` : null;
   };
 
   const handleXPostUrlChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -150,12 +133,12 @@ export function AdminSubmitArtModal({ isOpen, onClose, onSuccess }: AdminSubmitA
         setTimeout(() => {
           onSuccess();
           onClose();
-        }, 6000);
+        }, 3000);
       } else {
         setTimeout(() => {
           onClose();
           window.location.reload();
-        }, 6000);
+        }, 3000);
       }
     } catch (error) {
       console.error("Error uploading artwork:", error);

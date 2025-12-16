@@ -38,19 +38,21 @@ export async function POST(request: NextRequest) {
 
     // Обновляем cookies submitted_count и upload_limit
     const response = NextResponse.json({ submittedCount: submittedCount || 0, upload_limit: uploadLimit }, { status: 200 });
+    // Эти cookies используются на клиенте для UI, поэтому httpOnly: false
+    // Но защищены через sameSite: strict для защиты от CSRF
     response.cookies.set("submitted_count", String(submittedCount ?? 0), {
       path: "/",
       maxAge: 60 * 60 * 24 * 7, // 1 неделя
       secure: true,
-      httpOnly: false,
-      sameSite: "strict",
+      httpOnly: false,  // Используется на клиенте
+      sameSite: "strict",  // ✅ Защита от CSRF
     });
     response.cookies.set("upload_limit", String(uploadLimit ?? 0), {
       path: "/",
       maxAge: 60 * 60 * 24 * 7,
       secure: true,
-      httpOnly: false,
-      sameSite: "strict",
+      httpOnly: false,  // Используется на клиенте
+      sameSite: "strict",  // ✅ Защита от CSRF
     });
 
     return response;
